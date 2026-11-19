@@ -161,6 +161,17 @@ const SITE = {
       },
       game: "games/skarje-proti-papircku.html",
     },
+    {
+      id: "mojster-palice",
+      author: "simon",
+      cover: "assets/mojster-palice/cover.webp",
+      title: { sl: "Mojster palice", en: "Master of the Staff" },
+      blurb: {
+        sl: "3D akcija s pogledom izza junaka, kot v velikih modernih igrah! Ti si kitajski mojster kung fuja z dolgo palico. V valovih te napadajo zombiji, skakajoči zombiji, nindže in debeluhi. Nizaj kombinacije, sproži vrtinec, po vsakem valu izberi izboljšavo in se skozi bambusov gozd, tempelj in Kitajski zid prebij do Zombijskega cesarja!",
+        en: "3D action with an over-the-shoulder camera, like the big modern games! You are a Chinese kung-fu master with a long staff. Zombies, hopping zombies, ninjas and brutes attack in waves. Chain combos, unleash the whirlwind, pick an upgrade after every wave and fight through the bamboo forest, the temple and the Great Wall to the Zombie Emperor!",
+      },
+      game: "games/mojster-palice.html",
+    },
   ],
 
   /* ---- STRIPI ZA BRALNIK ---- (strip.html?story=ID) */
