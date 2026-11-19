@@ -27,6 +27,8 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const ease = (k) => 1 - (1 - k) * (1 - k);
+/* lažji način za telefone in tablice: manjša ločljivost, manj rastlinja, manj luči */
+const LITE = (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || Math.min(screen.width, screen.height) < 600;
 
 /* ===========================================================
    ARENA (odprt prostor z nekaj ovirami)
@@ -62,7 +64,7 @@ class ChaseEngine extends IsoEngine {
     if (!this.camera.isPerspectiveCamera) this.camera = new THREE.PerspectiveCamera(54, 1, 0.1, 600);
     const w = this.canvas.clientWidth || this.canvas.width, h = this.canvas.clientHeight || this.canvas.height;
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LITE ? 1.25 : 1.5));
     this.renderer.setSize(w, h, false);
   }
   _followCamera() { this._chase(false); }
@@ -86,7 +88,7 @@ const engine = new ChaseEngine(canvas, { bg: STAGES[0].hor, solid, speed: 6.6, r
 engine.renderer.toneMapping = THREE.ACESFilmicToneMapping;
 engine.renderer.toneMappingExposure = 1.2;
 const fill = new THREE.DirectionalLight(0xffffff, 0.7); engine.scene.add(fill); engine.scene.add(fill.target);   // mehka svetloba od kamere (da so obrazi vidni)
-engine.sun.shadow.mapSize.set(2048, 2048);
+engine.sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048);
 engine.sun.shadow.bias = -0.0004; engine.sun.shadow.normalBias = 0.04;
 engine.sun.shadow.camera.far = 120;
 engine.sun.target.position.set(0, 0, 0);
@@ -237,21 +239,22 @@ function buildBamboo() {
   floor(AX * 2 + 2, AZ * 2 + 2, canvasTex(256, (x, s) => speckle(x, s, "#857652", ["#998a62", "#6f6140", "#6f7a45", "#a39468", "#5d5236"], 1700, 6)), 0, 7);
   const stalks = [], leaves = [];
   function ring(off, n, hMin, hMax) {
+    if (LITE) n = Math.round(n * 0.55);
     for (let i = 0; i < n; i++) {
       const q = rimPoint((i + rnd(0, 1)) / n, off), x = q.x + rnd(-0.4, 0.4), z = q.z + rnd(-0.4, 0.4);
       const h = rnd(hMin, hMax), r = rnd(0.09, 0.16);
       stalks.push({ x, y: h / 2, z, sx: r, sy: h, sz: r, rz: rnd(-0.06, 0.06), rx: rnd(-0.06, 0.06), c: pick(["#7aa343", "#8db552", "#6b9440", "#9bbf5e"]) });
-      for (let k = 0; k < 3; k++) leaves.push({ x: x + rnd(-0.8, 0.8), y: h * rnd(0.5, 1.02), z: z + rnd(-0.8, 0.8), sx: rnd(0.5, 1.0), sy: rnd(0.12, 0.26), sz: rnd(0.5, 1.0), ry: rnd(0, TAU), rz: rnd(-0.5, 0.5), c: pick(["#3f7f2c", "#4f9436", "#356d27", "#5aa040"]) });
+      for (let k = 0; k < (LITE ? 2 : 3); k++) leaves.push({ x: x + rnd(-0.8, 0.8), y: h * rnd(0.5, 1.02), z: z + rnd(-0.8, 0.8), sx: rnd(0.5, 1.0), sy: rnd(0.12, 0.26), sz: rnd(0.5, 1.0), ry: rnd(0, TAU), rz: rnd(-0.5, 0.5), c: pick(["#3f7f2c", "#4f9436", "#356d27", "#5aa040"]) });
     }
   }
   ring(1.1, 150, 6, 10); ring(2.6, 150, 8, 13); ring(4.6, 130, 9, 15); ring(7.5, 100, 10, 17); ring(11, 80, 11, 18);
   const rings = canvasTex(64, (x, s) => { x.fillStyle = "#fff"; x.fillRect(0, 0, s, s); x.fillStyle = "#5d6b35"; x.fillRect(0, 0, s, 5); x.fillStyle = "#dfe6c0"; x.fillRect(0, 5, s, 3); });
   rings.repeat.set(1, 9);
   inst(new THREE.CylinderGeometry(1, 1, 1, 8), mat("#ffffff", { rough: 0.55, map: rings }), stalks);
-  inst(new THREE.SphereGeometry(1, 7, 5), mat("#ffffff", { rough: 0.9, flat: true }), leaves);
+  inst(new THREE.SphereGeometry(1, 7, 5), mat("#ffffff", { rough: 0.9, flat: true }), leaves, !LITE);
   // trava
   const blades = [];
-  for (let i = 0; i < 2600; i++) {
+  for (let i = 0; i < (LITE ? 1100 : 2600); i++) {
     const x = rnd(-AX - 9, AX + 9), z = rnd(-AZ - 9, AZ + 9), inside = Math.abs(x) < AX - 0.5 && Math.abs(z) < AZ - 0.5;
     if (inside && Math.random() < 0.82) continue;
     blades.push({ x, y: 0.2, z, sx: rnd(0.04, 0.07), sy: rnd(0.3, 0.6), sz: rnd(0.04, 0.07), rz: rnd(-0.3, 0.3), rx: rnd(-0.3, 0.3), c: pick(["#6a9a45", "#7fb052", "#527f38", "#93bd60"]) });
@@ -288,6 +291,7 @@ function lampPost(x, z, color, power) {
   const l = glow(new THREE.SphereGeometry(0.26, 12, 10), color); l.scale.set(1, 1.25, 1); wadd(l, x, 2.3, z);
   wadd(cyl(0.16, 0.16, 0.06, "#d9a93a", 10, { cast: false }), x, 2.63, z);
   wadd(cyl(0.16, 0.16, 0.06, "#d9a93a", 10, { cast: false }), x, 1.97, z);
+  if (LITE && x * z < 0) return;   // na telefonu svetita le dve svetilki
   const pl = new THREE.PointLight(color, power, 16, 1.8); wadd(pl, x, 2.3, z); flick.push({ light: pl, base: power, amp: 0.12, seed: rnd(0, 50) });
 }
 function buildTemple() {
@@ -383,7 +387,7 @@ function buildGreatWall() {
     const f = glow(new THREE.ConeGeometry(0.42, 1.1, 9), "#ff7a22"); wadd(f, x, 1.6, z);
     const f2 = glow(new THREE.ConeGeometry(0.22, 0.7, 9), "#ffe07a"); wadd(f2, x, 1.45, z);
     flames.push(f, f2);
-    const pl = new THREE.PointLight("#ff8a3a", 60, 20, 1.7); wadd(pl, x, 2.0, z); flick.push({ light: pl, base: 60, amp: 0.3, seed: rnd(0, 50) });
+    if (!LITE || x * z > 0) { const pl = new THREE.PointLight("#ff8a3a", LITE ? 90 : 60, 20, 1.7); wadd(pl, x, 2.0, z); flick.push({ light: pl, base: LITE ? 90 : 60, amp: 0.3, seed: rnd(0, 50) }); }
     for (let i = 0; i < 14; i++) { pos.push(x + rnd(-0.3, 0.3), rnd(1.2, 5), z + rnd(-0.3, 0.3)); org.push(x, z); }
     obstacles.push({ x, z, h: 0.65 });
   }
@@ -467,8 +471,10 @@ function makeHero() {
   const pole = cyl(0.036, 0.036, 2.9, "#5f3d1f", 10, { rough: 0.6 }); pole.rotation.x = Math.PI / 2; pole.position.z = 0.75; staff.add(pole);
   for (const z of [-0.62, 2.12]) { const c = cyl(0.05, 0.05, 0.2, "#d9a93a", 10, { metal: 0.5, rough: 0.35, em: "#3a2a08" }); c.rotation.x = Math.PI / 2; c.position.z = z; staff.add(c); }
   const fire = new THREE.Group(); fire.position.z = 2.22;
-  fire.add(glow(new THREE.SphereGeometry(0.13, 10, 8), "#ff7b2e")); fire.add(new THREE.PointLight("#ff7b2e", 10, 7, 1.8));
-  fire.visible = false; staff.add(fire);
+  const ember = glow(new THREE.SphereGeometry(0.13, 10, 8), "#ff7b2e"); ember.visible = false; fire.add(ember);
+  // luč je v sceni ves čas (z močjo 0), da se ob izboljšavi senčilniki ne prevajajo na novo — na telefonu je sploh ni
+  const fireLight = LITE ? null : new THREE.PointLight("#ff7b2e", 0, 7, 1.8); if (fireLight) fire.add(fireLight);
+  staff.add(fire); u.ember = ember; u.fireLight = fireLight;
   staff.position.set(0.36, 1.0, 0.15); staff.rotation.x = -1.25;
   rig.add(staff); u.staff = staff; u.fire = fire;
   g.userData.rig = rig;
@@ -503,7 +509,6 @@ function makeHopper(boss) {
   u.head.add(at(sph(0.055, "#c9342b", { em: "#5a0f0a" }), 0, 0.38, 0));
   if (boss) {
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; const sp = mesh(new THREE.ConeGeometry(0.035, 0.16, 5), "#d9a93a", { metal: 0.4, rough: 0.4, em: "#4a3608" }); sp.position.set(Math.cos(a) * 0.15, 0.42, Math.sin(a) * 0.15); u.head.add(sp); }
-    const aura = new THREE.PointLight("#b04bff", 14, 11, 1.8); aura.position.y = 1.4; g.add(aura);
   }
   u.head.add(at(bx(0.09, 0.3, 0.012, "#ecd24a", { cast: false, em: "#3a3008" }), 0, -0.02, 0.2));
   u.head.add(at(bx(0.025, 0.22, 0.014, "#b8322a", { cast: false }), 0, -0.02, 0.204));
@@ -669,6 +674,7 @@ const T = {
   sl: {
     title: "MOJSTER PALICE", tagline: "Kung-fu mojster s palico proti zombijem!",
     start: "Začni", next: "Naprej", again: "Še enkrat", ideaBy: "Ideja: Simon",
+    gfxLost: "Telefonu je zmanjkalo moči za grafiko. Počakaj trenutek ali osveži stran.", reload: "Osveži stran",
     story: [
       "Ti si kitajski mojster kung fuja. Tvoje orožje je dolga lesena PALICA. 🥋",
       "Neke noči so iz megle prilezli ZOMBIJI — pa še skakajoči zombiji, nindže in debeluhi! 🧟",
@@ -687,6 +693,7 @@ const T = {
   en: {
     title: "MASTER OF THE STAFF", tagline: "A kung-fu master with a staff versus zombies!",
     start: "Start", next: "Next", again: "Play again", ideaBy: "Idea by Simon",
+    gfxLost: "The device ran out of graphics power. Wait a moment or reload the page.", reload: "Reload page",
     story: [
       "You are a Chinese kung-fu master. Your weapon is a long wooden STAFF. 🥋",
       "One night ZOMBIES crawled out of the mist — plus hopping zombies, ninjas and big brutes! 🧟",
@@ -736,14 +743,14 @@ const baseSpeed = () => 6.6 + 0.7 * (up.speed || 0);
   .mp-h{font-weight:800;font-size:24px;margin:0 0 4px;}
   .mp-sub{color:#666;font-size:14px;margin:0 0 14px;}
   .mp-diffs{display:flex;flex-direction:column;gap:10px;}
-  .mp-diff{font-family:inherit;font-weight:800;font-size:22px;padding:12px 14px;border-radius:14px;border:3px solid #2b2b2b;background:#fff0e0;cursor:pointer;display:flex;justify-content:space-between;align-items:center;text-align:left;}
+  .mp-diff{color:#1a1a1a;font-family:inherit;font-weight:800;font-size:22px;padding:12px 14px;border-radius:14px;border:3px solid #2b2b2b;background:#fff0e0;cursor:pointer;display:flex;justify-content:space-between;align-items:center;text-align:left;}
   .mp-diff:active{transform:scale(.98);}
-  .mp-btn{font-family:inherit;font-weight:800;font-size:20px;padding:12px 26px;border-radius:14px;border:3px solid #2b2b2b;background:#ffd23b;cursor:pointer;margin-top:14px;}
+  .mp-btn{color:#1a1a1a;font-family:inherit;font-weight:800;font-size:20px;padding:12px 26px;border-radius:14px;border:3px solid #2b2b2b;background:#ffd23b;cursor:pointer;margin-top:14px;}
   .mp-btn:active{transform:scale(.97);}
   .mp-msg{font-size:20px;margin:6px 0 4px;line-height:1.4;}
   .mp-best{background:#f6ecd8;border:2px dashed #b89b6a;border-radius:12px;padding:6px 10px;margin:8px 0 2px;font-size:15px;}
-  .mp-rewards{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;}
-  .mp-reward{flex:1 1 130px;max-width:170px;font-family:inherit;border:3px solid #2b2b2b;border-radius:14px;background:#fff;padding:10px 8px;cursor:pointer;text-align:center;}
+  .mp-rewards{display:flex;gap:8px;justify-content:center;margin-top:8px;}
+  .mp-reward{flex:1 1 0;min-width:0;max-width:170px;color:#1a1a1a;font-family:inherit;border:3px solid #2b2b2b;border-radius:14px;background:#fff;padding:10px 8px;cursor:pointer;text-align:center;}
   .mp-reward:hover{background:#fff7d6;} .mp-reward:active{transform:scale(.97);}
   .mp-reward .ic{font-size:36px;line-height:1.1;} .mp-reward .nm{font-weight:800;font-size:16px;margin-top:4px;} .mp-reward .ds{font-size:12px;color:#666;}
   .mp-reward .lv{font-size:12px;color:#c8322b;font-weight:700;letter-spacing:2px;}
@@ -775,8 +782,16 @@ const baseSpeed = () => 6.6 + 0.7 * (up.speed || 0);
   body.azv-pseudofs #stage canvas#game{width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;}
   .mp-vig{position:absolute;inset:0;z-index:4;pointer-events:none;border-radius:inherit;
     background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 52%,rgba(0,0,0,.5) 100%);}
-  .mp-radar{position:absolute;top:56px;right:10px;z-index:8;width:84px;height:84px;display:none;pointer-events:none;}
-  body.azv-fs .mp-radar{top:112px;}
+  /* radar: #stage canvas.… + !important, da ga celozaslonsko pravilo "#stage canvas {height:100%}" ne raztegne čez ves zaslon */
+  #stage canvas.mp-radar{position:absolute;top:56px;right:10px;z-index:8;display:none;pointer-events:none;
+    width:clamp(44px,10%,84px)!important;height:auto!important;aspect-ratio:1/1;max-width:none!important;max-height:none!important;}
+  body.azv-fs #stage canvas.mp-radar{top:112px;}
+  @media (max-width:560px){
+    .mp-card{width:96%;padding:10px 10px;} .mp-reward{padding:8px 3px;} .mp-reward .ic{font-size:28px;} .mp-reward .nm{font-size:13px;line-height:1.15;} .mp-reward .ds{font-size:10.5px;line-height:1.2;}
+    .mp-hud{top:6px;left:6px;right:6px;gap:4px;padding-right:40px;} .mp-hud .pill{font-size:11px;padding:2px 7px;letter-spacing:0;gap:3px;} .mp-chi{width:34px;height:8px;}
+    .mp-music{top:6px;right:6px;width:30px;height:30px;font-size:14px;} #stage canvas.mp-radar{top:42px;right:6px;}
+    .mp-banner .big{font-size:22px;} .mp-banner .small{font-size:13px;} .mp-boss{top:30px;font-size:11px;} .mp-boss .bar{height:8px;}
+  }
   body.mp-cover .mp-radar,
   body.mp-cover .mp-hud, body.mp-cover .mp-banner, body.mp-cover .mp-combo, body.mp-cover .mp-music, body.mp-cover .mp-boss,
   body.mp-cover .game-controls, body.mp-cover .joystick{display:none!important;}
@@ -921,7 +936,8 @@ function applyUpgrade(id) {
 function syncHero() {
   if (!rig) return;
   rig.userData.staff.scale.z = 1 + 0.15 * (up.reach || 0);
-  rig.userData.fire.visible = (up.fire || 0) > 0;
+  const hot = (up.fire || 0) > 0;
+  rig.userData.ember.visible = hot; if (rig.userData.fireLight) rig.userData.fireLight.intensity = hot ? 8 : 0;
 }
 
 /* ===========================================================
@@ -1391,7 +1407,12 @@ function poseHero() {
 }
 function prune(arr) { for (let i = arr.length - 1; i >= 0; i--) if (arr[i].dead) { kill3d(arr[i].group); arr.splice(i, 1); } }
 
+let stepErrors = 0;
 engine.onStep = (dt) => {
+  try { gameStep(dt); }
+  catch (err) { if (stepErrors++ < 3) console.error("mojster-palice:", err); }
+};
+function gameStep(dt) {
   const now = performance.now();
   stepAmbient(now);
   if (player) poseHero();
@@ -1503,7 +1524,22 @@ engine.onStep = (dt) => {
   // tresenje zaslona
   if (shake > 0) shake -= dt;
   updateLive();
-};
+}
+
+/* če telefon grafiki vzame kontekst (premalo pomnilnika ipd.), povej to namesto prazne bele slike */
+let ctxLost = false, ctxOwnScreen = false;
+canvas.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault(); ctxLost = true;
+  ctxOwnScreen = !overlay.classList.contains("show");   // če je že odprt kak zaslon (npr. izbira izboljšave), ga pusti
+  if (!ctxOwnScreen) return;
+  engine.paused = true;
+  const card = showScreen('<div style="font-size:44px">😵</div><div class="mp-msg">' + T.gfxLost + "</div>");
+  btn(card, T.reload, () => location.reload());
+});
+canvas.addEventListener("webglcontextrestored", () => {
+  if (!ctxLost) return; ctxLost = false;
+  if (ctxOwnScreen) { hideScreen(); engine.paused = false; }
+});
 
 /* ---------- zagon ---------- */
 buildWorld(0); buildPlayer();
