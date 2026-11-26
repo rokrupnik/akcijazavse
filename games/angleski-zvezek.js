@@ -40,7 +40,7 @@
       recording: "Snemam … tapni še enkrat za konec.", judge: "Je bilo prav?", yes: "✓ Prav", no: "✗ Še ne", noMic: "Mikrofona ni mogoče uporabiti.",
       parentTip: "Povej na glas. Starš oceni, ali je bilo prav. 🎤 te posname, da se slišiš.",
       res3: "Odlično! Zlate zvezdice!", res3s: "Skoraj! Za zlate zvezdice imaš lahko največ en spodrsljaj.", res12: "Dobro! Za zlate zvezdice imaš lahko največ en spodrsljaj.",
-      tipSay: "Lahko poveš tudi:", tipGen: "Lahko poveš tudi skupaj z drugo besedo.", res0: "Vaja dela mojstra. Poskusi še enkrat!", resLearn: "Zdaj poznaš te besede!",
+      tipSay: "Lahko poveš tudi:", tipGen: "Lahko poveš tudi po angleško:", res0: "Vaja dela mojstra. Poskusi še enkrat!", resLearn: "Zdaj poznaš te besede!",
       newBadge: "Nova značka!", badges: "Značke", badgeLocked: "Opravi vsa poglavja za značko", badgeSilver: "Srebrna značka! Zlata te čaka.", badgeGold: "Zlata značka!",
       lvlBadge: "Značka sklopa", lvlNeed: "Opravi vsa poglavja sklopa (zlata: vse z zlatimi zvezdicami).",
       settings: "Nastavitve", optParent: "Ocenjuje starš (brez prepoznavanja govora)", optSlow: "Počasnejši govor", reset: "Izbriši napredek", resetQ: "Res izbrišem ves napredek?",
@@ -67,7 +67,7 @@
       recording: "Recording … tap again to stop.", judge: "Was it right?", yes: "✓ Right", no: "✗ Not yet", noMic: "The microphone cannot be used.",
       parentTip: "Say it out loud. A parent decides if it was right. 🎤 records you so you can hear yourself.",
       res3: "Excellent! Gold stars!", res3s: "Almost! For gold stars you can slip only once.", res12: "Good! For gold stars you can slip only once.",
-      tipSay: "You can also say:", tipGen: "You can also say it together with another word.", res0: "Practice makes perfect. Try again!", resLearn: "Now you know these words!",
+      tipSay: "You can also say:", tipGen: "You can also say in English:", res0: "Practice makes perfect. Try again!", resLearn: "Now you know these words!",
       newBadge: "New badge!", badges: "Badges", badgeLocked: "Finish every chapter for the badge", badgeSilver: "Silver badge! Gold is waiting.", badgeGold: "Gold badge!",
       lvlBadge: "Unit badge", lvlNeed: "Finish every chapter of the unit (gold: all with gold stars).",
       settings: "Settings", optParent: "A parent scores (no speech recognition)", optSlow: "Slower speech", reset: "Erase progress", resetQ: "Really erase all progress?",
@@ -233,20 +233,20 @@
   // Kratko besedo prepoznavalnik lažje razume skupaj z drugo ("red pencil case"), zato pri kratkih
   // besedah takoj ponudimo primer iz besedišča igre. Ujemanje to že sprejme: dodatne besede ne motijo.
   const EXAMPLE = {
-    red: "red pencil case", blue: "blue crayon", green: "green frog", yellow: "yellow pencil", orange: "orange pumpkin", black: "black cat",
-    pink: "pink bubbles", purple: "purple sharpener", white: "white chalk", brown: "brown bag", grey: "grey pencil",
-    one: "one book", two: "two pens", three: "three pencils", four: "four chairs", five: "five books", six: "six crayons", seven: "seven markers",
-    eight: "eight rulers", nine: "nine notebooks", ten: "ten pencils", eleven: "eleven books", twelve: "twelve crayons", twenty: "twenty pencils",
-    thirty: "thirty books", forty: "forty chairs", fifty: "fifty pencils", sixty: "sixty books",
-    school: "our school", glue: "white glue", pencil: "yellow pencil", ruler: "red ruler", pen: "blue pen", books: "five books", rubber: "pink rubber",
-    sponge: "yellow sponge", chalk: "white chalk", desk: "brown desk", chair: "brown chair", crayon: "blue crayon", pupils: "ten pupils",
-    look: "Look and listen", read: "Read a book", write: "Write your name", cut: "Cut and stick", colour: "Colour the cat", stick: "Cut and stick",
-    draw: "Draw a cat", say: "Say hello", touch: "Touch your book", point: "Point to the door", find: "Find your pencil", share: "Share your crayons",
-    listen: "Look and listen", sorry: "I'm sorry", hello: "Hello, teacher",
+    red: ["red pencil case", "rdeča peresnica"], blue: ["blue crayon", "modra voščenka"], green: ["green frog", "zelena žaba"], yellow: ["yellow pencil", "rumen svinčnik"], orange: ["orange pumpkin", "oranžna buča"], black: ["black cat", "črna mačka"],
+    pink: ["pink bubbles", "roza mehurčki"], purple: ["purple sharpener", "vijoličen šilček"], white: ["white chalk", "bela kreda"], brown: ["brown bag", "rjava torba"], grey: ["grey pencil", "siv svinčnik"],
+    one: ["one book", "ena knjiga"], two: ["two pens", "dve peresi"], three: ["three pencils", "trije svinčniki"], four: ["four chairs", "štirje stoli"], five: ["five books", "pet knjig"], six: ["six crayons", "šest voščenk"], seven: ["seven markers", "sedem flomastrov"],
+    eight: ["eight rulers", "osem ravnil"], nine: ["nine notebooks", "devet zvezkov"], ten: ["ten pencils", "deset svinčnikov"], eleven: ["eleven books", "enajst knjig"], twelve: ["twelve crayons", "dvanajst voščenk"], twenty: ["twenty pencils", "dvajset svinčnikov"],
+    thirty: ["thirty books", "trideset knjig"], forty: ["forty chairs", "štirideset stolov"], fifty: ["fifty pencils", "petdeset svinčnikov"], sixty: ["sixty books", "šestdeset knjig"],
+    school: ["our school", "naša šola"], glue: ["white glue", "belo lepilo"], pencil: ["yellow pencil", "rumen svinčnik"], ruler: ["red ruler", "rdeče ravnilo"], pen: ["blue pen", "modro pero"], books: ["five books", "pet knjig"], rubber: ["pink rubber", "roza radirka"],
+    sponge: ["yellow sponge", "rumena goba"], chalk: ["white chalk", "bela kreda"], desk: ["brown desk", "rjava miza"], chair: ["brown chair", "rjav stol"], crayon: ["blue crayon", "modra voščenka"], pupils: ["ten pupils", "deset učencev"],
+    look: ["Look and listen", "Poglej in poslušaj"], read: ["Read a book", "Beri knjigo"], write: ["Write your name", "Napiši svoje ime"], cut: ["Cut and stick", "Reži in lepi"], colour: ["Colour the cat", "Pobarvaj mačko"], stick: ["Cut and stick", "Reži in lepi"],
+    draw: ["Draw a cat", "Nariši mačko"], say: ["Say hello", "Reci živjo"], touch: ["Touch your book", "Dotakni se knjige"], point: ["Point to the door", "Pokaži na vrata"], find: ["Find your pencil", "Poišči svoj svinčnik"], share: ["Share your crayons", "Deli svoje voščenke"],
+    listen: ["Look and listen", "Poglej in poslušaj"], sorry: ["I'm sorry", "Žal mi je"], hello: ["Hello, teacher", "Živjo, učiteljica"],
   };
   LEVELS.forEach((L) => L.chapters.forEach((ch) => (ch.items || []).forEach((it) => {
     const ex = EXAMPLE[it.en.toLowerCase()];
-    if (ex) it.tip = ex;
+    if (ex) { it.tip = ex[0]; it.tipSl = ex[1]; }   // angleški primer + slovenski prevod (za nalogo "Povej")
   })));
 
   const SV = (b) => '<svg class="az-svg" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">' + b + "</svg>";
@@ -766,7 +766,7 @@
         '<div class="az-actions"><button class="az-round" data-a="hear">' + (sayMode ? "💡" : "🔊") + "</button>" +
         (parent && !canRecord ? "" : '<button class="az-mic" data-a="mic" aria-label="mic">🎤</button>') +
         '<button class="az-round" data-a="slow" aria-label="slow"' + (sayMode ? ' style="visibility:hidden"' : "") + ">🐢</button></div>" +
-        (it.tip ? '<button class="az-tip" data-a="tip">💡 ' + (sayMode ? S.tipGen : tipHtml(it)) + "</button>" : "") +
+        (it.tip ? '<button class="az-tip" data-a="tip">💡 ' + (sayMode ? S.tipGen + " <b>«" + esc(it.tipSl) + "»</b>" : tipHtml(it)) + "</button>" : "") +
         '<div class="az-fb" id="az-fb">' + (parent ? S.parentTip : S.tapMic) + "</div>" +
         '<div class="az-under" id="az-under">' + (parent ? '<button class="az-btn ok" data-a="yes">' + S.yes + '</button><button class="az-btn ghost" data-a="no">' + S.no + "</button>" : "") + "</div></div>",
         onClick);
