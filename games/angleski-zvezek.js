@@ -477,7 +477,38 @@
     try { if (synth) synth.cancel(); } catch (e) {}
   }
   const act = (e, attr) => { const el = e.target.closest("[" + attr + "]"); return el && root.contains(el) ? el.getAttribute(attr) : null; };
-  function screen(cls, html, onclick) { root.className = "az " + cls; root.innerHTML = html; root.onclick = onclick || null; root.scrollTop = 0; }
+  function screen(cls, html, onclick) { root.className = "az " + cls + fsCls(); root.innerHTML = html; root.onclick = onclick || null; root.scrollTop = 0; }
+
+  /* ---------------- celozaslonski način ---------------- */
+  // Pravi fullscreen, kjer ga brskalnik podpira; drugače (iPhone) "psevdo": aplikacija prekrije stran.
+  let fsOn = false, fsPseudo = false;
+  const fsCls = () => (fsOn ? " az-fs" + (fsPseudo ? " az-pfs" : "") : "");
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const fsBtn = document.createElement("button");
+  fsBtn.type = "button"; fsBtn.className = "fs-enter ghost-btn";
+  fsBtn.textContent = UI === "en" ? "⛶ Full screen" : "⛶ Celozaslonsko";
+  root.insertAdjacentElement("afterend", fsBtn);
+  function setFs(on, pseudo) {
+    fsOn = on; fsPseudo = on && !!pseudo;
+    root.classList.toggle("az-fs", fsOn); root.classList.toggle("az-pfs", fsPseudo);
+    document.body.classList.toggle("az-noscroll", fsPseudo);
+    root.scrollTop = 0;
+  }
+  function enterFs() {
+    const req = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (!req) return setFs(true, true);
+    try { const pr = req.call(root); if (pr && pr.catch) pr.catch(() => setFs(true, true)); } catch (e) { setFs(true, true); }
+  }
+  function exitFs() {
+    if (fsEl()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} }
+    setFs(false);
+  }
+  ["fullscreenchange", "webkitfullscreenchange"].forEach((ev) => document.addEventListener(ev, () => {
+    if (fsEl() === root) setFs(true, false); else if (!fsPseudo) setFs(false);
+  }));
+  fsBtn.addEventListener("click", enterFs);
+  root.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-fsx]")) exitFs(); });
+  const fsX = '<button class="az-fsx" data-fsx="1" aria-label="exit full screen">✕</button>';
 
   /* ---------------- pot (sklopi in poglavja) ---------------- */
   function showPath() {
@@ -499,7 +530,7 @@
     LEVELS.forEach((l, k) => { lv += '<button class="az-lv ' + (k === li ? "cur " : "") + levelState(l) + '" data-lv="' + k + '">' + (k + 1) + "</button>"; });
     screen("az-path",
       '<div class="az-top"><div class="az-stats"><button class="az-who" data-a="slots" title="' + S.switchP + '"><span>' + state.av + "</span><b>" + esc(who) + '</b></button><span title="' + S.stars + '">⭐ ' + t.stars + '</span><span title="' + S.days + '">🔥 ' + liveStreak() + "</span></div>" +
-      '<div class="az-top-title">' + S.app + '</div><div class="az-top-btns"><button data-a="badges">🏅 ' + nb + '</button><button data-a="settings" aria-label="' + S.settings + '">⚙️</button></div></div>' +
+      '<div class="az-top-title">' + S.app + '</div><div class="az-top-btns"><button data-a="badges">🏅 ' + nb + '</button><button data-a="settings" aria-label="' + S.settings + '">⚙️</button>' + fsX + "</div></div>" +
       '<div class="az-lhead"><div class="az-cat">' + S.level + " " + (li + 1) + "</div><h2>" + esc(tx(L.name)) + "</h2></div>" +
       '<div class="az-row">' + cards + "</div>" +
       '<div class="az-levels"><span>' + S.level + "</span>" + lv + '</div><div class="az-idea">' + S.ideaBy + "</div>",
@@ -530,7 +561,7 @@
     });
     state = mine;
     screen("az-slots",
-      '<div class="az-slots-head"><h2>' + S.who + '</h2><div class="az-cat">' + S.slotsSub + '</div></div><div class="az-slots-row">' + h + '</div><div class="az-idea">' + S.ideaBy + "</div>",
+      '<div class="az-slots-head">' + fsX + "<h2>" + S.who + '</h2><div class="az-cat">' + S.slotsSub + '</div></div><div class="az-slots-row">' + h + '</div><div class="az-idea">' + S.ideaBy + "</div>",
       (e) => {
         const sl = act(e, "data-slot"), nw = act(e, "data-new"), del = act(e, "data-del");
         if (del != null) { if (window.confirm(S.delQ)) { if (book.slots[+del] === state) state = fresh(); book.slots[+del] = null; save(); showSlots(); } }
