@@ -1,7 +1,7 @@
 /* ===========================================================
    ANGLEŠKI ZVEZEK — učenje angleščine z govorjenjem
    Ideja: Simon. Vsebina je iz njegovega šolskega zvezka (3. razred).
-   - poglavja → naloge → zvezdice (sive = delno, zlate = vse prav)
+   - poglavja → naloge → zvezdice: 1, 2 ali 3 sive (delno) in 3 zlate (vse prav v prvem poskusu)
    - ko opraviš sklop, dobiš značko (srebrno ali zlato)
    - govor preverja brskalnikovo prepoznavanje govora (Web Speech API);
      kjer ga ni, oceni starš (posnetek + gumba ✓ / ✗)
@@ -28,7 +28,7 @@
       nLearn: "Spoznaj besede", nQuiz: "Poslušaj in izberi", nRepeat: "Ponovi na glas", nSay: "Povej po angleško",
       dLearn: "Oglej si sličice in poslušaj, kako se reče po angleško.",
       dQuiz: "Slišiš angleško — tapni pravo sličico.",
-      dRepeat: "Poslušaj in ponovi v mikrofon. Za zlate zvezdice povej vse pravilno!",
+      dRepeat: "Poslušaj in ponovi v mikrofon. Za zlate zvezdice povej vse prav v prvem poskusu!",
       dSay: "Vidiš slovensko — povej po angleško. Brez pomoči!",
       mixName: "Veliki izziv", mixDesc: "Vse iz tega sklopa, pomešano.",
       next: "Naprej ›", prev: "‹", done: "Konec ✓", again: "↻ Še enkrat", nextTask: "Naslednja naloga ›", toChapter: "Nazaj na poglavje", toPath: "Na pot",
@@ -39,7 +39,8 @@
       micBlocked: "Mikrofon ni dovoljen. Dovoli ga v brskalniku ali preklopi na ocenjevanje starša.", useParent: "Oceni naj starš",
       recording: "Snemam … tapni še enkrat za konec.", judge: "Je bilo prav?", yes: "✓ Prav", no: "✗ Še ne", noMic: "Mikrofona ni mogoče uporabiti.",
       parentTip: "Povej na glas. Starš oceni, ali je bilo prav. 🎤 te posname, da se slišiš.",
-      res3: "Odlično! Zlate zvezdice!", res12: "Dobro! Za zlate zvezdice povej vse pravilno.", res0: "Vaja dela mojstra. Poskusi še enkrat!", resLearn: "Zdaj poznaš te besede!",
+      res3: "Odlično! Zlate zvezdice!", res3s: "Skoraj popolno! Za zlate povej vse prav v prvem poskusu.", res12: "Dobro! Za zlate zvezdice povej vse prav v prvem poskusu.",
+      tipSay: "Lahko tudi v stavku:", res0: "Vaja dela mojstra. Poskusi še enkrat!", resLearn: "Zdaj poznaš te besede!",
       newBadge: "Nova značka!", badges: "Značke", badgeLocked: "Opravi vsa poglavja za značko", badgeSilver: "Srebrna značka! Zlata te čaka.", badgeGold: "Zlata značka!",
       lvlBadge: "Značka sklopa", lvlNeed: "Opravi vsa poglavja sklopa (zlata: vse z zlatimi zvezdicami).",
       settings: "Nastavitve", optParent: "Ocenjuje starš (brez prepoznavanja govora)", optSlow: "Počasnejši govor", reset: "Izbriši napredek", resetQ: "Res izbrišem ves napredek?",
@@ -54,7 +55,7 @@
       nLearn: "Meet the words", nQuiz: "Listen and pick", nRepeat: "Repeat out loud", nSay: "Say it in English",
       dLearn: "Look at the pictures and listen to the English.",
       dQuiz: "You hear English — tap the right picture.",
-      dRepeat: "Listen and repeat into the microphone. Say everything right for gold stars!",
+      dRepeat: "Listen and repeat into the microphone. For gold stars, get everything right on the first try!",
       dSay: "You see Slovenian — say it in English. No help!",
       mixName: "Big challenge", mixDesc: "Everything from this unit, mixed up.",
       next: "Next ›", prev: "‹", done: "Done ✓", again: "↻ Again", nextTask: "Next task ›", toChapter: "Back to chapter", toPath: "To the path",
@@ -65,7 +66,8 @@
       micBlocked: "The microphone is not allowed. Allow it in the browser or switch to parent scoring.", useParent: "Let a parent score",
       recording: "Recording … tap again to stop.", judge: "Was it right?", yes: "✓ Right", no: "✗ Not yet", noMic: "The microphone cannot be used.",
       parentTip: "Say it out loud. A parent decides if it was right. 🎤 records you so you can hear yourself.",
-      res3: "Excellent! Gold stars!", res12: "Good! Say everything right for gold stars.", res0: "Practice makes perfect. Try again!", resLearn: "Now you know these words!",
+      res3: "Excellent! Gold stars!", res3s: "Almost perfect! For gold, get everything right on the first try.", res12: "Good! For gold stars, get everything right on the first try.",
+      tipSay: "Or in a sentence:", res0: "Practice makes perfect. Try again!", resLearn: "Now you know these words!",
       newBadge: "New badge!", badges: "Badges", badgeLocked: "Finish every chapter for the badge", badgeSilver: "Silver badge! Gold is waiting.", badgeGold: "Gold badge!",
       lvlBadge: "Unit badge", lvlNeed: "Finish every chapter of the unit (gold: all with gold stars).",
       settings: "Settings", optParent: "A parent scores (no speech recognition)", optSlow: "Slower speech", reset: "Erase progress", resetQ: "Really erase all progress?",
@@ -228,6 +230,20 @@
     },
   ];
   LEVELS.forEach((L) => L.chapters.forEach((ch) => { if (ch.mix) ch.name = { sl: S.mixName, en: S.mixName }; }));
+  // Posamezno besedo prepoznavalnik lažje razume v stavku ("It's a pen."), zato otroku ponudimo primer.
+  // Ujemanje to že sprejme: dodatne besede okoli pravilne ne motijo.
+  (function () {
+    const KIND = { rules: "please", instr1: "please", instr2: "please", col1: "its", col2: "its", num1: "its", num2: "its", num3: "its", things1: "thing", things2: "thing", things3: "thing" };
+    const PLURAL = { pupils: 1, markers: 1, books: 1, scissors: 1 }, MASS = { glue: 1, chalk: 1 }, SKIP = { Sorry: 1 };
+    LEVELS.forEach((L) => L.chapters.forEach((ch) => {
+      const kind = KIND[ch.id];
+      if (kind) ch.items.forEach((it) => {
+        if (/[\s-]/.test(it.en) || SKIP[it.en]) return;   // samo posamezne besede
+        const f = kind === "please" ? ["", ", please."] : kind === "its" || MASS[it.en] ? ["It's ", "."] : PLURAL[it.en] ? ["I see ", "."] : ["It's a ", "."];
+        it.tip = { full: f[0] + it.en + f[1], blank: f[0] + "…" + (f[1] === "." ? "" : f[1]) };
+      });
+    }));
+  })();
 
   const SV = (b) => '<svg class="az-svg" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">' + b + "</svg>";
   const tri = (f) => [10, 27, 44].map((x, i) => f(x, [COL.red, COL.blue, COL.green][i])).join("");
@@ -257,7 +273,7 @@
   const KEY = "azv-az-slots", NSLOTS = 3;
   const AVATARS = ["🦊", "🐼", "🦁", "🐸", "🐙", "🦄", "🐯", "🐧"];
   const fresh = (name, av) => ({ name: name || "", av: av || AVATARS[0], tasks: {}, streak: { d: "", c: 0 }, spoken: 0, badges: {}, opts: { parent: false, slow: false }, level: 0 });
-  const book = { slots: [] };
+  const book = { v: 2, slots: [] };
   for (let i = 0; i < NSLOTS; i++) book.slots.push(null);
   try {
     const b = JSON.parse(store.get(KEY));
@@ -265,6 +281,8 @@
       const o = b.slots[i];
       if (!o || typeof o.tasks !== "object") continue;
       const st = Object.assign(fresh(), o);
+      // stari zapisi (pred stopnjo "tri sive"): 3 je pomenilo zlato → zdaj 4
+      if (!b.v) Object.keys(st.tasks).forEach((k) => { if (st.tasks[k] && st.tasks[k].s === 3) st.tasks[k].s = 4; });
       if (!st.opts) st.opts = { parent: false, slow: false };
       if (!st.streak) st.streak = { d: "", c: 0 };
       if (!st.badges) st.badges = {};
@@ -278,11 +296,13 @@
 
   const TYPES = ["learn", "quiz", "repeat", "say"];
   const taskTypes = (ch) => (ch.mix ? ["quiz", "say"] : TYPES);
+  // s: 0 = ni opravljeno, 1–3 = sive zvezdice, 4 = tri zlate
+  const GOLD = 4;
   const tStars = (ch, type) => (state.tasks[ch.id + "." + type] || {}).s || 0;
   function chInfo(ch) {
     const types = taskTypes(ch);
     let done = 0, gold = 0;
-    types.forEach((t) => { const s = tStars(ch, t); if (s > 0) done++; if (s >= 3) gold++; });
+    types.forEach((t) => { const s = tStars(ch, t); if (s > 0) done++; if (s >= GOLD) gold++; });
     return { done, total: types.length, complete: done === types.length, gold: gold === types.length };
   }
   function levelState(L) {
@@ -295,7 +315,7 @@
     let stars = 0, done = 0, gold = 0;
     LEVELS.forEach((L) => L.chapters.forEach((ch) => taskTypes(ch).forEach((t) => {
       const s = tStars(ch, t); if (s > 0) done++;
-      if (t !== "learn") { stars += s; if (s >= 3) gold++; }
+      if (t !== "learn") { stars += Math.min(s, 3); if (s >= GOLD) gold++; }
     })));
     return { stars, done, gold };
   }
@@ -477,7 +497,7 @@
     return inner;
   }
   function starsHtml(n, cls, gold) {
-    let h = '<span class="az-stars ' + ((gold === undefined ? n >= 3 : gold) ? "gold " : "") + (cls || "") + '">';
+    let h = '<span class="az-stars ' + (gold ? "gold " : "") + (cls || "") + '">';
     for (let i = 0; i < 3; i++) h += '<i class="' + (i < n ? "on" : "") + '">' + (i < n ? "★" : "☆") + "</i>";
     return h + "</span>";
   }
@@ -634,12 +654,12 @@
     const inf = chInfo(ch);
     let cards = "";
     taskTypes(ch).forEach((type) => {
-      const m = TMETA[type], s = tStars(ch, type), cls = s >= 3 ? (type === "learn" ? "seen" : "gold") : s > 0 ? "done" : "";
+      const m = TMETA[type], s = tStars(ch, type), cls = s >= GOLD ? (type === "learn" ? "seen" : "gold") : s > 0 ? "done" : "";
       cards += '<button class="az-card az-task ' + cls + '" data-task="' + type + '">' +
         '<span class="az-card-img" style="background:' + m.bg + '"><span>' + m.e + "</span></span>" +
         '<span class="az-card-body"><span class="az-cat">' + m.tag + '</span><span class="az-card-title">' + m.name + "</span>" +
         '<span class="az-card-desc">' + (ch.mix ? S.mixDesc + " " : "") + m.desc + "</span>" +
-        '<span class="az-card-foot">' + (type === "learn" ? "<span></span>" : starsHtml(s)) + (s > 0 ? '<span class="az-check">✓</span>' : "") + "</span></span>" +
+        '<span class="az-card-foot">' + (type === "learn" ? "<span></span>" : starsHtml(Math.min(s, 3), "", s >= GOLD)) + (s > 0 ? '<span class="az-check">✓</span>' : "") + "</span></span>" +
         '<span class="az-bar"><i style="width:' + (s > 0 ? 100 : 0) + '%"></i></span></button>';
     });
     screen("az-chapter",
@@ -741,13 +761,17 @@
         '<div class="az-actions"><button class="az-round" data-a="hear">' + (sayMode ? "💡" : "🔊") + "</button>" +
         (parent && !canRecord ? "" : '<button class="az-mic" data-a="mic" aria-label="mic">🎤</button>') +
         '<button class="az-round" data-a="slow" aria-label="slow"' + (sayMode ? ' style="visibility:hidden"' : "") + ">🐢</button></div>" +
+        (it.tip ? '<button class="az-tip" data-a="tip">💡 ' + S.tipSay + " <b>«" + esc(sayMode ? it.tip.blank : it.tip.full) + "»</b>" + (sayMode ? "" : " 🔊") + "</button>" : "") +
         '<div class="az-fb" id="az-fb">' + (parent ? S.parentTip : S.tapMic) + "</div>" +
         '<div class="az-under" id="az-under">' + (parent ? '<button class="az-btn ok" data-a="yes">' + S.yes + '</button><button class="az-btn ghost" data-a="no">' + S.no + "</button>" : "") + "</div></div>",
         onClick);
       const $ = (id) => root.querySelector(id);
       const fb = (html, cls) => { const el = $("#az-fb"); if (el) { el.className = "az-fb " + (cls || ""); el.innerHTML = html; } };
       const micOn = (on) => { const m = $(".az-mic"); if (m) m.classList.toggle("on", on); };
-      const reveal = () => { const en = $("#az-en"); if (en) { en.classList.remove("hid"); $("#az-ent").textContent = it.en; } };
+      const reveal = () => {
+        const en = $("#az-en"); if (en) { en.classList.remove("hid"); $("#az-ent").textContent = it.en; }
+        const tp = $(".az-tip b"); if (tp) tp.textContent = "«" + it.tip.full + "»";
+      };
       const next = () => { i++; if (i >= ctx.items.length) finishTask(ctx, sum / ctx.items.length); else draw(); };
 
       function pass() {
@@ -830,6 +854,7 @@
         if (a === "quit") { stopAll(); showChapter(ctx.L, ctx.ch); }
         else if (a === "hear") { if (sayMode && !solved) { hinted = true; reveal(); } sayEn(it); }
         else if (a === "slow") sayEn(it, true);
+        else if (a === "tip") { if (!sayMode || solved) speak(it.tip.full, "en"); }
         else if (a === "sl") speak(it.sl.replace(/…/g, ""), "sl");
         else if (a === "go") next();
         else if (a === "skip") { if (rec) { const r = rec; rec = null; try { r.abort(); } catch (x) {} } next(); }
@@ -848,7 +873,8 @@
   function finishTask(ctx, ratio) {
     stopAll();
     const learn = ctx.type === "learn";
-    const stars = learn ? 3 : ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : ratio >= 0.3 ? 1 : 0;
+    // zlato samo, če je bilo VSE prav v prvem poskusu (brez namiga); tri sive = večina prav
+    const stars = learn || ratio >= 0.999 ? GOLD : ratio >= 0.75 ? 3 : ratio >= 0.5 ? 2 : ratio >= 0.25 ? 1 : 0;
     const before = earnedNow(), id = ctx.ch.id + "." + ctx.type, prev = state.tasks[id] || { s: 0, n: 0 };
     state.tasks[id] = { s: Math.max(prev.s, stars), n: (prev.n || 0) + 1 };
     bumpStreak();
@@ -865,10 +891,10 @@
       bh += '<div class="az-newbadge">' + medal(L ? p[1] : "gold", L ? L.badge : a.e, 84) + "<div><b>" + S.newBadge + "</b><br>" + esc(L ? tx(L.name) : tx(a.name)) + "</div></div>";
     });
     screen("az-result",
-      '<div class="az-res">' + (learn ? '<div class="az-res-big">✅</div>' : starsHtml(stars, "huge")) +
-      "<h2>" + (learn ? S.resLearn : stars >= 3 ? S.res3 : stars > 0 ? S.res12 : S.res0) + "</h2>" +
+      '<div class="az-res">' + (learn ? '<div class="az-res-big">✅</div>' : starsHtml(Math.min(stars, 3), "huge", stars >= GOLD)) +
+      "<h2>" + (learn ? S.resLearn : stars >= GOLD ? S.res3 : stars === 3 ? S.res3s : stars > 0 ? S.res12 : S.res0) + "</h2>" +
       '<div class="az-res-sub">' + ctx.ch.e + " " + esc(tx(ctx.ch.name)) + " · " + TMETA[ctx.type].name + "</div>" + bh +
-      '<div class="az-res-btns">' + (learn || stars >= 3 ? "" : '<button class="az-btn ghost" data-a="again">' + S.again + "</button>") +
+      '<div class="az-res-btns">' + (learn || stars >= GOLD ? "" : '<button class="az-btn ghost" data-a="again">' + S.again + "</button>") +
       (ni < types.length ? '<button class="az-btn" data-a="nexttask">' + S.nextTask + "</button>" : '<button class="az-btn" data-a="path">' + S.toPath + "</button>") +
       '</div><button class="az-link" data-a="chapter">' + S.toChapter + "</button></div>",
       (e) => {
@@ -878,7 +904,7 @@
         else if (a === "chapter") showChapter(ctx.L, ctx.ch);
         else if (a === "path") showPath();
       });
-    if (stars >= 3 || fresh.length) { sfx("win"); confetti(); } else if (stars > 0) sfx("ok");
+    if (stars >= GOLD || fresh.length) { sfx("win"); confetti(); } else if (stars > 0) sfx("ok");
   }
 
   /* ---------------- značke in nastavitve ---------------- */
@@ -922,6 +948,6 @@
       '<span class="az-cv-chalk" style="left:60px;top:400px;transform:rotate(-6deg)">1 2 3</span>' +
       '<div class="az-cv-bub">Hello!<small><span class="az-flag">SLO</span> Živjo!</small><i></i></div>' +
       '<div class="az-cv-mic">🎤</div>' +
-      '<div class="az-cv-right">' + starsHtml(3, "huge") + medal("gold", "🏆", 150) + "</div>");
+      '<div class="az-cv-right">' + starsHtml(3, "huge", true) + medal("gold", "🏆", 150) + "</div>");
   } else showSlots();
 })();
