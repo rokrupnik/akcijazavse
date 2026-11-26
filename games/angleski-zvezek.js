@@ -1,7 +1,7 @@
 /* ===========================================================
    ANGLEŠKI ZVEZEK — učenje angleščine z govorjenjem
    Ideja: Simon. Vsebina je iz njegovega šolskega zvezka (3. razred).
-   - poglavja → naloge → zvezdice: 1, 2 ali 3 sive (delno) in 3 zlate (vse prav v prvem poskusu)
+   - poglavja → naloge → zvezdice: 1, 2 ali 3 sive (delno) in 3 zlate (vse prav, dovoljen en spodrsljaj)
    - ko opraviš sklop, dobiš značko (srebrno ali zlato)
    - govor preverja brskalnikovo prepoznavanje govora (Web Speech API);
      kjer ga ni, oceni starš (posnetek + gumba ✓ / ✗)
@@ -28,7 +28,7 @@
       nLearn: "Spoznaj besede", nQuiz: "Poslušaj in izberi", nRepeat: "Ponovi na glas", nSay: "Povej po angleško",
       dLearn: "Oglej si sličice in poslušaj, kako se reče po angleško.",
       dQuiz: "Slišiš angleško — tapni pravo sličico.",
-      dRepeat: "Poslušaj in ponovi v mikrofon. Za zlate zvezdice povej vse prav v prvem poskusu!",
+      dRepeat: "Poslušaj in ponovi v mikrofon. Za zlate zvezdice imaš lahko največ en spodrsljaj.",
       dSay: "Vidiš slovensko — povej po angleško. Brez pomoči!",
       mixName: "Veliki izziv", mixDesc: "Vse iz tega sklopa, pomešano.",
       next: "Naprej ›", prev: "‹", done: "Konec ✓", again: "↻ Še enkrat", nextTask: "Naslednja naloga ›", toChapter: "Nazaj na poglavje", toPath: "Na pot",
@@ -39,8 +39,8 @@
       micBlocked: "Mikrofon ni dovoljen. Dovoli ga v brskalniku ali preklopi na ocenjevanje starša.", useParent: "Oceni naj starš",
       recording: "Snemam … tapni še enkrat za konec.", judge: "Je bilo prav?", yes: "✓ Prav", no: "✗ Še ne", noMic: "Mikrofona ni mogoče uporabiti.",
       parentTip: "Povej na glas. Starš oceni, ali je bilo prav. 🎤 te posname, da se slišiš.",
-      res3: "Odlično! Zlate zvezdice!", res3s: "Skoraj popolno! Za zlate povej vse prav v prvem poskusu.", res12: "Dobro! Za zlate zvezdice povej vse prav v prvem poskusu.",
-      tipSay: "Lahko tudi v stavku:", res0: "Vaja dela mojstra. Poskusi še enkrat!", resLearn: "Zdaj poznaš te besede!",
+      res3: "Odlično! Zlate zvezdice!", res3s: "Skoraj! Za zlate zvezdice imaš lahko največ en spodrsljaj.", res12: "Dobro! Za zlate zvezdice imaš lahko največ en spodrsljaj.",
+      tipSay: "Lahko poveš tudi:", tipGen: "Lahko poveš tudi skupaj z drugo besedo.", res0: "Vaja dela mojstra. Poskusi še enkrat!", resLearn: "Zdaj poznaš te besede!",
       newBadge: "Nova značka!", badges: "Značke", badgeLocked: "Opravi vsa poglavja za značko", badgeSilver: "Srebrna značka! Zlata te čaka.", badgeGold: "Zlata značka!",
       lvlBadge: "Značka sklopa", lvlNeed: "Opravi vsa poglavja sklopa (zlata: vse z zlatimi zvezdicami).",
       settings: "Nastavitve", optParent: "Ocenjuje starš (brez prepoznavanja govora)", optSlow: "Počasnejši govor", reset: "Izbriši napredek", resetQ: "Res izbrišem ves napredek?",
@@ -55,7 +55,7 @@
       nLearn: "Meet the words", nQuiz: "Listen and pick", nRepeat: "Repeat out loud", nSay: "Say it in English",
       dLearn: "Look at the pictures and listen to the English.",
       dQuiz: "You hear English — tap the right picture.",
-      dRepeat: "Listen and repeat into the microphone. For gold stars, get everything right on the first try!",
+      dRepeat: "Listen and repeat into the microphone. For gold stars you can slip only once.",
       dSay: "You see Slovenian — say it in English. No help!",
       mixName: "Big challenge", mixDesc: "Everything from this unit, mixed up.",
       next: "Next ›", prev: "‹", done: "Done ✓", again: "↻ Again", nextTask: "Next task ›", toChapter: "Back to chapter", toPath: "To the path",
@@ -66,8 +66,8 @@
       micBlocked: "The microphone is not allowed. Allow it in the browser or switch to parent scoring.", useParent: "Let a parent score",
       recording: "Recording … tap again to stop.", judge: "Was it right?", yes: "✓ Right", no: "✗ Not yet", noMic: "The microphone cannot be used.",
       parentTip: "Say it out loud. A parent decides if it was right. 🎤 records you so you can hear yourself.",
-      res3: "Excellent! Gold stars!", res3s: "Almost perfect! For gold, get everything right on the first try.", res12: "Good! For gold stars, get everything right on the first try.",
-      tipSay: "Or in a sentence:", res0: "Practice makes perfect. Try again!", resLearn: "Now you know these words!",
+      res3: "Excellent! Gold stars!", res3s: "Almost! For gold stars you can slip only once.", res12: "Good! For gold stars you can slip only once.",
+      tipSay: "You can also say:", tipGen: "You can also say it together with another word.", res0: "Practice makes perfect. Try again!", resLearn: "Now you know these words!",
       newBadge: "New badge!", badges: "Badges", badgeLocked: "Finish every chapter for the badge", badgeSilver: "Silver badge! Gold is waiting.", badgeGold: "Gold badge!",
       lvlBadge: "Unit badge", lvlNeed: "Finish every chapter of the unit (gold: all with gold stars).",
       settings: "Settings", optParent: "A parent scores (no speech recognition)", optSlow: "Slower speech", reset: "Erase progress", resetQ: "Really erase all progress?",
@@ -230,20 +230,24 @@
     },
   ];
   LEVELS.forEach((L) => L.chapters.forEach((ch) => { if (ch.mix) ch.name = { sl: S.mixName, en: S.mixName }; }));
-  // Posamezno besedo prepoznavalnik lažje razume v stavku ("It's a pen."), zato otroku ponudimo primer.
-  // Ujemanje to že sprejme: dodatne besede okoli pravilne ne motijo.
-  (function () {
-    const KIND = { rules: "please", instr1: "please", instr2: "please", col1: "its", col2: "its", num1: "its", num2: "its", num3: "its", things1: "thing", things2: "thing", things3: "thing" };
-    const PLURAL = { pupils: 1, markers: 1, books: 1, scissors: 1 }, MASS = { glue: 1, chalk: 1 }, SKIP = { Sorry: 1 };
-    LEVELS.forEach((L) => L.chapters.forEach((ch) => {
-      const kind = KIND[ch.id];
-      if (kind) ch.items.forEach((it) => {
-        if (/[\s-]/.test(it.en) || SKIP[it.en]) return;   // samo posamezne besede
-        const f = kind === "please" ? ["", ", please."] : kind === "its" || MASS[it.en] ? ["It's ", "."] : PLURAL[it.en] ? ["I see ", "."] : ["It's a ", "."];
-        it.tip = { full: f[0] + it.en + f[1], blank: f[0] + "…" + (f[1] === "." ? "" : f[1]) };
-      });
-    }));
-  })();
+  // Kratko besedo prepoznavalnik lažje razume skupaj z drugo ("red pencil case"), zato pri kratkih
+  // besedah takoj ponudimo primer iz besedišča igre. Ujemanje to že sprejme: dodatne besede ne motijo.
+  const EXAMPLE = {
+    red: "red pencil case", blue: "blue crayon", green: "green frog", yellow: "yellow pencil", orange: "orange pumpkin", black: "black cat",
+    pink: "pink bubbles", purple: "purple sharpener", white: "white chalk", brown: "brown bag", grey: "grey pencil",
+    one: "one book", two: "two pens", three: "three pencils", four: "four chairs", five: "five books", six: "six crayons", seven: "seven markers",
+    eight: "eight rulers", nine: "nine notebooks", ten: "ten pencils", eleven: "eleven books", twelve: "twelve crayons", twenty: "twenty pencils",
+    thirty: "thirty books", forty: "forty chairs", fifty: "fifty pencils", sixty: "sixty books",
+    school: "our school", glue: "white glue", pencil: "yellow pencil", ruler: "red ruler", pen: "blue pen", books: "five books", rubber: "pink rubber",
+    sponge: "yellow sponge", chalk: "white chalk", desk: "brown desk", chair: "brown chair", crayon: "blue crayon", pupils: "ten pupils",
+    look: "Look and listen", read: "Read a book", write: "Write your name", cut: "Cut and stick", colour: "Colour the cat", stick: "Cut and stick",
+    draw: "Draw a cat", say: "Say hello", touch: "Touch your book", point: "Point to the door", find: "Find your pencil", share: "Share your crayons",
+    listen: "Look and listen", sorry: "I'm sorry", hello: "Hello, teacher",
+  };
+  LEVELS.forEach((L) => L.chapters.forEach((ch) => (ch.items || []).forEach((it) => {
+    const ex = EXAMPLE[it.en.toLowerCase()];
+    if (ex) it.tip = ex;
+  })));
 
   const SV = (b) => '<svg class="az-svg" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">' + b + "</svg>";
   const tri = (f) => [10, 27, 44].map((x, i) => f(x, [COL.red, COL.blue, COL.green][i])).join("");
@@ -681,6 +685,7 @@
     if (type === "learn") runLearn(ctx); else if (type === "quiz") runQuiz(ctx); else runSpeak(ctx);
   }
   const tHead = (i, n) => '<div class="az-thead"><button class="az-back" data-a="quit" aria-label="quit">✕</button><div class="az-prog"><i style="width:' + Math.round((i / n) * 100) + '%"></i></div><span class="az-count">' + Math.min(i + 1, n) + "/" + n + "</span></div>";
+  const tipHtml = (it) => S.tipSay + " <b>«" + esc(it.tip) + "»</b> 🔊";
   const slLine = (it) => '<div class="az-sl"><span class="az-flag">SLO</span> ' + esc(it.sl) + (it.open ? ' <small>' + S.sayName + "</small>" : "") + (hasSl() ? ' <button class="az-mini" data-a="sl" aria-label="slovensko">🔊</button>' : "") + "</div>";
 
   function runLearn(ctx) {
@@ -761,7 +766,7 @@
         '<div class="az-actions"><button class="az-round" data-a="hear">' + (sayMode ? "💡" : "🔊") + "</button>" +
         (parent && !canRecord ? "" : '<button class="az-mic" data-a="mic" aria-label="mic">🎤</button>') +
         '<button class="az-round" data-a="slow" aria-label="slow"' + (sayMode ? ' style="visibility:hidden"' : "") + ">🐢</button></div>" +
-        (it.tip ? '<button class="az-tip" data-a="tip">💡 ' + S.tipSay + " <b>«" + esc(sayMode ? it.tip.blank : it.tip.full) + "»</b>" + (sayMode ? "" : " 🔊") + "</button>" : "") +
+        (it.tip ? '<button class="az-tip" data-a="tip">💡 ' + (sayMode ? S.tipGen : tipHtml(it)) + "</button>" : "") +
         '<div class="az-fb" id="az-fb">' + (parent ? S.parentTip : S.tapMic) + "</div>" +
         '<div class="az-under" id="az-under">' + (parent ? '<button class="az-btn ok" data-a="yes">' + S.yes + '</button><button class="az-btn ghost" data-a="no">' + S.no + "</button>" : "") + "</div></div>",
         onClick);
@@ -770,7 +775,7 @@
       const micOn = (on) => { const m = $(".az-mic"); if (m) m.classList.toggle("on", on); };
       const reveal = () => {
         const en = $("#az-en"); if (en) { en.classList.remove("hid"); $("#az-ent").textContent = it.en; }
-        const tp = $(".az-tip b"); if (tp) tp.textContent = "«" + it.tip.full + "»";
+        const tp = $(".az-tip"); if (tp) tp.innerHTML = "💡 " + tipHtml(it);
       };
       const next = () => { i++; if (i >= ctx.items.length) finishTask(ctx, sum / ctx.items.length); else draw(); };
 
@@ -854,7 +859,7 @@
         if (a === "quit") { stopAll(); showChapter(ctx.L, ctx.ch); }
         else if (a === "hear") { if (sayMode && !solved) { hinted = true; reveal(); } sayEn(it); }
         else if (a === "slow") sayEn(it, true);
-        else if (a === "tip") { if (!sayMode || solved) speak(it.tip.full, "en"); }
+        else if (a === "tip") { if (!sayMode || solved) speak(it.tip, "en"); }
         else if (a === "sl") speak(it.sl.replace(/…/g, ""), "sl");
         else if (a === "go") next();
         else if (a === "skip") { if (rec) { const r = rec; rec = null; try { r.abort(); } catch (x) {} } next(); }
@@ -873,8 +878,8 @@
   function finishTask(ctx, ratio) {
     stopAll();
     const learn = ctx.type === "learn";
-    // zlato samo, če je bilo VSE prav v prvem poskusu (brez namiga); tri sive = večina prav
-    const stars = learn || ratio >= 0.999 ? GOLD : ratio >= 0.75 ? 3 : ratio >= 0.5 ? 2 : ratio >= 0.25 ? 1 : 0;
+    // zlato: (skoraj) vse prav — dovoljen je en spodrsljaj; tri sive = večina prav
+    const stars = learn || ratio >= 0.9 ? GOLD : ratio >= 0.75 ? 3 : ratio >= 0.5 ? 2 : ratio >= 0.25 ? 1 : 0;
     const before = earnedNow(), id = ctx.ch.id + "." + ctx.type, prev = state.tasks[id] || { s: 0, n: 0 };
     state.tasks[id] = { s: Math.max(prev.s, stars), n: (prev.n || 0) + 1 };
     bumpStreak();
