@@ -94,10 +94,21 @@
           C("Good afternoon", "Dober dan", "☀️"), C("Nice to meet you", "Me veseli", "🤝"),
           C("My name is …", "Ime mi je …", "🙂", { open: 1, say: "My name is" }),
         ] },
+        { id: "polite", e: "🙏", name: { sl: "Vljudnost", en: "Polite words" }, items: [
+          C("Please", "Prosim", "🙏"), C("Thank you", "Hvala", "🙇", { a: ["thanks"] }), C("You're welcome", "Ni za kaj", "👌", { a: ["your welcome"] }),
+          C("Yes, please", "Ja, prosim", "👍"), C("No, thank you", "Ne, hvala", "🙅", { a: ["no thanks"] }), C("Excuse me", "Oprostite", "🙋"),
+          C("Good morning, teacher", "Dobro jutro, učiteljica", "🌅👩‍🏫"), C("See you", "Se vidimo", "👋😀"),
+        ] },
         { id: "howareyou", e: "😀", name: { sl: "Kako si?", en: "How are you?" }, items: [
           C("How are you?", "Kako si?", "💬"), C("I am happy", "Vesel sem", "😀"), C("I am glad", "Zadovoljen sem", "😊"),
           C("I am sad", "Žalosten sem", "😢"), C("I am angry", "Jezen sem", "😠"), C("I am tired", "Utrujen sem", "🥱"),
           C("I am bored", "Dolgčas mi je", "😑"), C("I am surprised", "Presenečen sem", "😮"), C("I am so-so", "Tako tako", "😐", { say: "I am so so" }),
+          C("I'm fine, thank you", "Dobro sem, hvala", "😃👍", { a: ["I'm fine thanks"] }),
+        ] },
+        { id: "heshe", e: "👦", name: { sl: "Kako je on, kako je ona?", en: "He is, she is" }, items: [
+          C("He is happy", "On je vesel", "👦😀"), C("She is sad", "Ona je žalostna", "👧😢"), C("He is angry", "On je jezen", "👦😠"),
+          C("She is tired", "Ona je utrujena", "👧🥱"), C("He is bored", "Njemu je dolgčas", "👦😑"), C("She is surprised", "Ona je presenečena", "👧😮"),
+          C("He is glad", "On je zadovoljen", "👦😊"), C("She is happy", "Ona je vesela", "👧😀"),
         ] },
         { id: "rules", e: "🤫", name: { sl: "Pravila v razredu", en: "Class rules" }, items: [
           C("Share", "Deli z drugimi", "🤲"), C("Be nice", "Bodi prijazen", "🌼"), C("Listen", "Poslušaj", "👂"),
@@ -114,7 +125,7 @@
         ] },
         { id: "instr2", e: "👉", name: { sl: "Navodila 2", en: "Instructions 2" }, items: [
           C("Say", "Povej", "🗣️"), C("Touch", "Dotakni se", "👆"), C("Point", "Pokaži", "👉"), C("Find", "Poišči", "🔍"),
-          C("Pick up", "Poberi", "🤏"), C("Sorry", "Oprosti", "🙏"), C("Open your notebook", "Odpri zvezek", "📒"),
+          C("Pick up", "Poberi", "🤏"), C("Sorry", "Oprosti", "😔"), C("Open your notebook", "Odpri zvezek", "📒"),
           C("Write your name", "Napiši svoje ime", "✍️"), C("Read a book", "Beri knjigo", "📚"),
         ] },
         { id: "mix1", e: "🎯", mix: 1 },
@@ -176,6 +187,12 @@
           C("It's a desk", "To je miza", "@desk"), C("It's a bag", "To je torba", "🎒"), C("It's a ruler", "To je ravnilo", "📏"),
           C("It's a pencil case", "To je peresnica", "@pencilcase"),
         ] },
+        { id: "mine", e: "🙋", name: { sl: "Moje in tvoje", en: "My and your" }, items: [
+          C("It's my pencil", "To je moj svinčnik", "🙋 @pencil:" + COL.yellow), C("It's your pencil", "To je tvoj svinčnik", "👉 @pencil:" + COL.yellow),
+          C("It's my grey pencil", "To je moj siv svinčnik", "🙋 @pencil:" + COL.grey), C("It's your brown desk", "To je tvoja rjava miza", "👉 @desk"),
+          C("It's my red ruler", "To je moje rdeče ravnilo", "🙋 @ruler:" + COL.red), C("It's your blue crayon", "To je tvoja modra voščenka", "👉 @crayon:" + COL.blue),
+          C("It's my green pencil case", "To je moja zelena peresnica", "🙋 @pencilcase:" + COL.green), C("It's your brown bag", "To je tvoja rjava torba", "👉 @bag:" + COL.brown),
+        ] },
         { id: "colthings", e: "🌈", name: { sl: "Barvne stvari", en: "Coloured things" }, items: [
           C("It's a green pencil case", "To je zelena peresnica", "@pencilcase:" + COL.green),
           C("It's a blue crayon", "To je modra voščenka", "@crayon:" + COL.blue),
@@ -183,6 +200,12 @@
           C("It's a brown bag", "To je rjava torba", "@bag:" + COL.brown),
           C("It's a red ruler", "To je rdeče ravnilo", "@ruler:" + COL.red),
           C("It's a grey pencil", "To je siv svinčnik", "@pencil:" + COL.grey),
+        ] },
+        { id: "whatcolour", e: "🎨", name: { sl: "Kakšne barve je?", en: "What colour is it?" }, items: [
+          C("What colour is it?", "Kakšne barve je?", "🎨❓"), C("It's red", "Rdeče barve je", "🎨", { d: [COL.red] }), C("It's blue", "Modre barve je", "🎨", { d: [COL.blue] }),
+          C("What colour is the pencil?", "Kakšne barve je svinčnik?", "@pencil:" + COL.grey + " ❓"), C("The pencil is grey", "Svinčnik je siv", "@pencil:" + COL.grey, { d: [COL.grey] }),
+          C("The bag is brown", "Torba je rjava", "@bag:" + COL.brown, { d: [COL.brown] }), C("The ruler is red", "Ravnilo je rdeče", "@ruler:" + COL.red, { d: [COL.red] }),
+          C("The pencil case is green", "Peresnica je zelena", "@pencilcase:" + COL.green, { d: [COL.green] }),
         ] },
         { id: "yesno", e: "✅", name: { sl: "Da ali ne?", en: "Yes or no?" }, items: [
           C("Is it a pen?", "Ali je to pero?", "🖊️❓"), C("Yes, it is.", "Da, je.", "✅"), C("No, it isn't.", "Ne, ni.", "❌"),
@@ -200,15 +223,33 @@
           C("Have you got a pen?", "Ali imaš pero?", "🖊️❓"), C("Yes, I have.", "Da, imam.", "✅"), C("No, I haven't.", "Ne, nimam.", "❌"),
           C("What have you got in your school bag?", "Kaj imaš v šolski torbi?", "🎒❓"),
         ] },
+        { id: "howmany", e: "🔢", name: { sl: "Koliko imaš?", en: "How many have you got?" }, items: [
+          C("Have you got one pen?", "Ali imaš eno pero?", "🖊️❓"), C("Yes, I have one pen", "Da, imam eno pero", "🖊️✅"),
+          C("I have got two pencils", "Imam dva svinčnika", "✏️✏️"), C("I have got three books", "Imam tri knjige", "📕📕📕"),
+          C("I have got five crayons", "Imam pet voščenk", "🖍️ 5"), C("I have got a red ruler", "Imam rdeče ravnilo", "@ruler:" + COL.red + " ✅"),
+          C("I have got two blue crayons", "Imam dve modri voščenki", "@crayon:" + COL.blue + " @crayon:" + COL.blue),
+          C("I have got twelve coloured pencils", "Imam dvanajst barvic", "@cpencils 12"), C("I have got twenty markers", "Imam dvajset flomastrov", "@markers 20"),
+        ] },
         { id: "where", e: "📍", name: { sl: "Kje je?", en: "Where is it?" }, items: [
           C("Where is the book?", "Kje je knjiga?", "📕❓"), C("The book is in the school bag", "Knjiga je v šolski torbi", "📕➡️🎒"),
           C("The pen is on the desk", "Pero je na mizi", null, { st: ["🖊️", "@desk"] }), C("The book is under the chair", "Knjiga je pod stolom", null, { st: ["🪑", "📕"] }),
           C("The pencil is under the chair", "Svinčnik je pod stolom", null, { st: ["🪑", "✏️"] }), C("The ruler is in the school bag", "Ravnilo je v šolski torbi", "📏➡️🎒"),
           C("The sharpener is on the book", "Šilček je na knjigi", null, { st: ["@sharpener", "📕"] }),
         ] },
+        { id: "places", e: "🏫", name: { sl: "Šolski prostori", en: "School places" }, items: [
+          C("classroom", "učilnica", "@board 🪑"), C("gym", "telovadnica", "🏀🥅"), C("library", "knjižnica", "📚🏛️"), C("school hall", "hodnik", "🚪🚪"),
+          C("Is it a gym?", "Ali je to telovadnica?", "🏀🥅 ❓"), C("Is it a library?", "Ali je to knjižnica?", "📚🏛️ ❓"), C("Is it a classroom?", "Ali je to učilnica?", "@board 🪑 ❓"),
+          C("Yes, it is.", "Da, je.", "✅"), C("No, it isn't.", "Ne, ni.", "❌"),
+        ] },
+        { id: "whereis", e: "🔎", name: { sl: "Kje je kdo?", en: "Where is everyone?" }, items: [
+          C("Where is the teacher?", "Kje je učiteljica?", "👩‍🏫❓"), C("She is in the classroom", "Ona je v učilnici", "👩‍🏫 @board"),
+          C("He is in the gym", "On je v telovadnici", "👨‍🏫🏀"), C("She is in the library", "Ona je v knjižnici", "👩📚"),
+          C("Where is the pen?", "Kje je pero?", "🖊️❓"), C("It is on the desk", "Na mizi je", null, { st: ["🖊️", "@desk"] }),
+          C("It is in the school bag", "V šolski torbi je", "🖊️➡️🎒"), C("It is under the chair", "Pod stolom je", null, { st: ["🪑", "🖊️"] }),
+        ] },
         { id: "jobs", e: "🚌", name: { sl: "Poklici", en: "Jobs" }, items: [
           C("The teacher is in a classroom", "Učiteljica je v učilnici", "👩‍🏫"), C("The sports teacher works in a gym", "Učitelj telovadbe dela v telovadnici", "🤸🏀"),
-          C("The librarian works in a library", "Knjižničarka dela v knjižnici", "📚🏛️"), C("The bus driver drives a bus", "Voznik vozi avtobus", "🚌"),
+          C("The librarian works in a library", "Knjižničarka dela v knjižnici", "👩‍💼🏛️"), C("The bus driver drives a bus", "Voznik vozi avtobus", "🚌"),
           C("The cleaner works in a school hall", "Čistilka dela na hodniku", "🧹🚪"),
           C("librarian", "knjižničarka", "👩‍💼📚"), C("bus driver", "voznik avtobusa", "🧑🚌"), C("cleaner", "čistilka", "🧹🪣"),
         ] },
@@ -240,8 +281,9 @@
     thirty: ["thirty books", "trideset knjig"], forty: ["forty chairs", "štirideset stolov"], fifty: ["fifty pencils", "petdeset svinčnikov"], sixty: ["sixty books", "šestdeset knjig"],
     school: ["our school", "naša šola"], glue: ["white glue", "belo lepilo"], pencil: ["yellow pencil", "rumen svinčnik"], ruler: ["red ruler", "rdeče ravnilo"], pen: ["blue pen", "modro pero"], books: ["five books", "pet knjig"], rubber: ["pink rubber", "roza radirka"],
     sponge: ["yellow sponge", "rumena goba"], chalk: ["white chalk", "bela kreda"], desk: ["brown desk", "rjava miza"], chair: ["brown chair", "rjav stol"], crayon: ["blue crayon", "modra voščenka"], pupils: ["ten pupils", "deset učencev"],
-    look: ["Look and listen", "Poglej in poslušaj"], read: ["Read a book", "Beri knjigo"], write: ["Write your name", "Napiši svoje ime"], cut: ["Cut and stick", "Reži in lepi"], colour: ["Colour the cat", "Pobarvaj mačko"], stick: ["Cut and stick", "Reži in lepi"],
+    look: ["Look and listen", "Poglej in poslušaj"], read: ["Read and write", "Beri in piši"], write: ["Write and draw", "Piši in riši"], cut: ["Cut and stick", "Reži in lepi"], colour: ["Colour the cat", "Pobarvaj mačko"], stick: ["Cut and stick", "Reži in lepi"],
     draw: ["Draw a cat", "Nariši mačko"], say: ["Say hello", "Reci živjo"], touch: ["Touch your book", "Dotakni se knjige"], point: ["Point to the door", "Pokaži na vrata"], find: ["Find your pencil", "Poišči svoj svinčnik"], share: ["Share your crayons", "Deli svoje voščenke"],
+    please: ["Sit down, please", "Usedi se, prosim"], gym: ["in the gym", "v telovadnici"],
     listen: ["Look and listen", "Poglej in poslušaj"], sorry: ["I'm sorry", "Žal mi je"], hello: ["Hello, teacher", "Živjo, učiteljica"],
   };
   LEVELS.forEach((L) => L.chapters.forEach((ch) => (ch.items || []).forEach((it) => {
@@ -421,6 +463,7 @@
   function norm(s) {
     s = String(s).toLowerCase().replace(/[’‘`]/g, "'").replace(/\b(\d{1,3})\b/g, (m) => numWords(+m));
     s = s.replace(/\bi'm\b/g, "i am").replace(/\b(it|what|that|where|he|she)'s\b/g, "$1 is").replace(/n't\b/g, " not");
+    s = s.replace(/\b(you|we|they)'re\b/g, "$1 are").replace(/\b(i|you|we|they)'ve\b/g, "$1 have");
     s = s.replace(/'/g, "").replace(/[^a-z]+/g, " ").trim();
     s = s.split(" ").map((t) => CANON[t] || t).join(" ");
     return s.replace(/\ba hundred\b/g, "one hundred").replace(/\bhave not\b/g, "have not").trim();
@@ -438,9 +481,9 @@
     return prev[n];
   }
   // besede iz vsebine: če prepoznavalnik sliši DRUGO znano besedo (blue/glue, in/on), to ni prav
-  const VOC = {};
+  const VOC = {}, PHRASES = {};   // PHRASES: celi izrazi iz vsebine
   LEVELS.forEach((L) => L.chapters.forEach((ch) => (ch.items || []).forEach((it) =>
-    [it.en].concat(it.a || []).forEach((t) => norm(t).split(" ").forEach((w) => { VOC[w] = 1; })))));
+    [it.en].concat(it.a || []).forEach((t) => { PHRASES[norm(t)] = 1; norm(t).split(" ").forEach((w) => { VOC[w] = 1; }); }))));
   function tokOk(t, h) {
     if (t === h || t === h + "s" || h === t + "s") return true;   // ednina/množina
     if (VOC[h]) return false;
@@ -454,7 +497,9 @@
     if (!a || !t) return 0;
     const td = t.replace(/ /g, ""), ad = a.replace(/ /g, "");
     if (a === t || ad === td) return 1;
-    if ((" " + a + " ").indexOf(" " + t + " ") >= 0) return 1;       // dodatne besede okoli so v redu
+    // dodatne besede okoli so v redu ("red pencil case" za "red"), razen če je slišano natanko DRUG izraz
+    // iz igre ("thirty-three" ni "thirty", "pencil case" ni "pencil")
+    if ((" " + a + " ").indexOf(" " + t + " ") >= 0 && !PHRASES[a]) return 1;
     if (open) return 0;
     const same = (x, y) => x.length === y.length && x.every((w, i) => tokOk(w, y[i]));
     const tt = t.split(" "), at = a.split(" ");
