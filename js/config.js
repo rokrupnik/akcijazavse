@@ -172,6 +172,17 @@ const SITE = {
       },
       game: "games/mojster-palice.html",
     },
+    {
+      id: "angleski-zvezek",
+      author: "simon",
+      cover: "assets/angleski-zvezek/cover.webp",
+      title: { sl: "Angleški zvezek", en: "English Notebook" },
+      blurb: {
+        sl: "Učenje angleščine z govorjenjem! Besede in povedi so iz Simonovega šolskega zvezka: pozdravi, barve, številke, šolske stvari in še več. Poslušaj, kako se reče, povej v mikrofon in zbiraj zvezdice — sive za delno, zlate za vse pravilno. Za vsak opravljen sklop dobiš značko!",
+        en: "Learn English by speaking! The words and sentences come from Simon's school notebook: greetings, colours, numbers, school things and more. Listen to how it is said, say it into the microphone and collect stars — grey for partly right, gold for all correct. Earn a badge for every finished unit!",
+      },
+      game: "games/angleski-zvezek.html",
+    },
   ],
 
   /* ---- STRIPI ZA BRALNIK ---- (strip.html?story=ID) */
