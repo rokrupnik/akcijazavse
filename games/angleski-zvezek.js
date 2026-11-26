@@ -884,11 +884,13 @@
   }
 
   /* ---------------- zagon ---------------- */
-  if (COVER) {   // postavljen prizor za naslovnico
-    state = fresh("Simon", "🦊"); state.streak = { d: dayStr(new Date()), c: 5 }; state.spoken = 40;
-    ["greet", "howareyou"].forEach((c) => TYPES.forEach((t) => { state.tasks[c + "." + t] = { s: 3 }; }));
-    TYPES.forEach((t) => { state.tasks["rules." + t] = { s: t === "say" ? 2 : 3 }; });
-    state.tasks["classroom.learn"] = { s: 3 }; state.tasks["classroom.quiz"] = { s: 2 };
-    showPath();
+  if (COVER) {   // plakat za naslovnico (zgoraj levo ostane prostor za značko "Igra")
+    root.style.cssText = "height:540px;min-height:0;border:0;border-radius:0;box-shadow:none";
+    screen("az-cv",
+      '<span class="az-cv-chalk" style="left:330px;top:34px;transform:rotate(5deg)">A B C</span>' +
+      '<span class="az-cv-chalk" style="left:60px;top:400px;transform:rotate(-6deg)">1 2 3</span>' +
+      '<div class="az-cv-bub">Hello!<small><span class="az-flag">SLO</span> Živjo!</small><i></i></div>' +
+      '<div class="az-cv-mic">🎤</div>' +
+      '<div class="az-cv-right">' + starsHtml(3, "huge") + medal("gold", "🏆", 150) + "</div>");
   } else showSlots();
 })();

@@ -147,6 +147,14 @@
     .az-set { padding: 8px 18px 20px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; font-size: 18px; }
     .az-opt-row { display: flex; align-items: center; gap: 10px; } .az-opt-row input { width: 24px; height: 24px; } .az-note { margin: 0; opacity: .8; font-size: 15px; }
 
+    /* plakat za naslovnico (?cover) */
+    .az-cv-chalk { position: absolute; font-size: 58px; font-weight: 700; letter-spacing: 6px; color: rgba(255,255,255,.2); }
+    .az-cv-bub { position: absolute; left: 44px; top: 150px; width: 372px; padding: 14px 20px 20px; background: #fffdf5; color: #1a1a1a; border: 5px solid #1a1a1a; border-radius: 34px; box-shadow: 6px 8px 0 rgba(0,0,0,.35); transform: rotate(-4deg); text-align: center; font-size: 104px; font-weight: 700; line-height: 1.1; }
+    .az-cv-bub small { display: block; font-size: 44px; color: #0c8f5a; line-height: 1.2; } .az-cv-bub .az-flag { font-size: 20px; background: #1a1a1a; color: #fff; padding: 2px 10px; }
+    .az-cv-bub i { position: absolute; right: -24px; top: 96px; width: 40px; height: 40px; background: #fffdf5; border: 5px solid #1a1a1a; border-left: 0; border-bottom: 0; transform: rotate(45deg); }
+    .az-cv-mic { position: absolute; left: 478px; top: 196px; width: 184px; height: 184px; border-radius: 50%; background: #ff6b6b; border: 6px solid #1a1a1a; display: flex; align-items: center; justify-content: center; font-size: 92px; box-shadow: 0 0 0 18px rgba(255,217,46,.4), 0 0 0 40px rgba(255,217,46,.16); }
+    .az-cv-right { position: absolute; left: 706px; top: 96px; width: 180px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .az-cv-right .az-stars.huge { font-size: 62px; gap: 0; } .az-cv-right .az-stars.huge i { animation: none; }
     /* nizek ležeč zaslon (telefon postrani): nižje kartice */
     @media (max-height: 480px) and (min-width: 561px) {
       #az-app { min-height: 0; } .az-card { height: 200px; } .az-card.az-task { height: 230px; } .az-card-img { height: 64px; } .az-card-img span { font-size: 36px; }
