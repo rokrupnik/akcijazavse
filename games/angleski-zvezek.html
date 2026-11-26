@@ -104,11 +104,11 @@
 
     .az-ex { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 6px 16px 18px; text-align: center; }
     .az-ex.win .az-pic { animation: az-bounce .6s; } @keyframes az-bounce { 30% { transform: scale(1.18) rotate(-4deg); } 60% { transform: scale(.95); } }
-    .az-pic { width: 150px; height: 150px; display: flex; align-items: center; justify-content: center; background: #fffdf5; border: 3px solid #1a1a1a; border-radius: 22px; box-shadow: 3px 4px 0 rgba(0,0,0,.35); overflow: hidden; }
-    .az-emo { font-size: 74px; line-height: 1; white-space: nowrap; letter-spacing: -4px; color: #2b2b2b; } .az-pic .az-svg { width: 104px; height: 104px; }
-    .az-emo.sm { font-size: 50px; letter-spacing: -2px; } .az-emo.xs { font-size: 36px; letter-spacing: 0; }
-    .az-opt-pic .az-emo.sm { font-size: 30px; } .az-opt-pic .az-emo.xs { font-size: 21px; }
-    .az-num { font-size: 84px; font-weight: 700; color: #1e63d6; line-height: 1; }
+    .az-pic { --p: 150px; width: var(--p); height: var(--p); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; background: #fffdf5; border: 3px solid #1a1a1a; border-radius: 22px; box-shadow: 3px 4px 0 rgba(0,0,0,.35); overflow: hidden; }
+    .az-emo { font-size: calc(var(--p) * .5); line-height: 1; white-space: nowrap; letter-spacing: -.04em; color: #2b2b2b; } .az-pic .az-svg { width: 70%; height: 70%; }
+    .az-emo.sm { font-size: calc(var(--p) * .34); letter-spacing: -.03em; } .az-emo.xs { font-size: calc(var(--p) * .24); letter-spacing: 0; }
+    .az-opt-pic .az-emo.sm { font-size: calc(var(--p) * .42); } .az-opt-pic .az-emo.xs { font-size: calc(var(--p) * .29); }
+    .az-num { font-size: calc(var(--p) * .56); font-weight: 700; color: #1e63d6; line-height: 1; }
     .az-swatch { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
     .az-en { font-size: clamp(26px, 6.4vw, 40px); font-weight: 700; line-height: 1.15; } .az-en.hid { opacity: .5; letter-spacing: 4px; }
     .az-sl { font-size: clamp(18px, 4.4vw, 24px); color: #d7f5e6; line-height: 1.25; } .az-sl small { opacity: .7; font-size: .7em; }
@@ -129,8 +129,8 @@
     .az-q { font-size: 20px; font-weight: 700; }
     .az-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 520px; }
     .az-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; background: #fffdf5; color: #2b2b2b !important; border: 3px solid #1a1a1a; border-radius: 14px; padding: 8px 6px; font-size: 16px; font-weight: 700; line-height: 1.2; box-shadow: 2px 3px 0 rgba(0,0,0,.3); }
-    .az-opt-pic { width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; border-radius: 12px; overflow: hidden; }
-    .az-opt-pic .az-emo { font-size: 42px; letter-spacing: -3px; } .az-opt-pic .az-svg { width: 60px; height: 60px; } .az-opt-pic .az-num { font-size: 50px; } .az-opt-pic .az-swatch { border: 2px solid #1a1a1a; border-radius: 12px; }
+    .az-opt-pic { --p: 72px; width: var(--p); height: var(--p); display: flex; align-items: center; justify-content: center; border-radius: 12px; overflow: hidden; }
+    .az-opt-pic .az-emo { font-size: calc(var(--p) * .58); } .az-opt-pic .az-svg { width: 84%; height: 84%; } .az-opt-pic .az-num { font-size: calc(var(--p) * .7); } .az-opt-pic .az-swatch { border: 2px solid #1a1a1a; border-radius: 12px; }
     .az-opt.ok { background: #b9f5d3; border-color: #0c8f5a; } .az-opt.no { background: #ffd1d1; opacity: .6; animation: az-shake .3s; }
     @keyframes az-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 
@@ -150,13 +150,25 @@
     /* nizek ležeč zaslon (telefon postrani): nižje kartice */
     @media (max-height: 480px) and (min-width: 561px) {
       #az-app { min-height: 0; } .az-card { height: 200px; } .az-card.az-task { height: 230px; } .az-card-img { height: 64px; } .az-card-img span { font-size: 36px; }
-      .az-lhead { padding-top: 8px; } .az-card-desc { font-size: 12px; } .az-pic { width: 110px; height: 110px; } .az-emo { font-size: 54px; } .az-num { font-size: 60px; }
+      .az-lhead { padding-top: 8px; } .az-card-desc { font-size: 12px; } .az-pic { --p: 110px; }
     }
     /* pokončen telefon: poglavja in naloge kot seznam (sličica levo, besedilo desno) */
     @media (max-width: 560px) {
       #az-app { min-height: 74vh; }
-      .az-top-title { display: none; } .az-pic { width: 128px; height: 128px; } .az-emo { font-size: 62px; } .az-emo.sm { font-size: 44px; } .az-emo.xs { font-size: 32px; } .az-num { font-size: 70px; }
-      .az-mic { width: 84px; height: 84px; }
+      .az-top-title { display: none; }
+      /* naloga: sličica in besedila rastejo z zaslonom (širina in višina), gumbi ostanejo enaki */
+      .az-ex { gap: min(2vh, 18px); padding: 4px 14px 16px; }
+      .az-pic { --p: min(68vw, 31vh); border-radius: 28px; }
+      .az-en { font-size: clamp(28px, 8.6vw, 46px); } .az-sl { font-size: clamp(20px, 6vw, 30px); }
+      .az-fb { font-size: clamp(18px, 5.2vw, 24px); min-height: 2.7em; } .az-fb.good { font-size: clamp(26px, 8vw, 38px); }
+      .az-q { font-size: clamp(20px, 6vw, 28px); } .az-btn { font-size: clamp(18px, 5vw, 22px); padding: 10px 24px; }
+      .az-opt-pic { --p: min(25vw, 12vh); } .az-opt { font-size: clamp(16px, 4.6vw, 20px); padding: 10px 6px; }
+      .az-flag { font-size: 12px; }
+      /* gumbi: malenkost večji na širših telefonih */
+      .az-mic { --b: clamp(84px, 24vw, 108px); width: var(--b); height: var(--b); font-size: calc(var(--b) * .46); }
+      .az-round { --b: clamp(54px, 15.5vw, 70px); width: var(--b); height: var(--b); font-size: calc(var(--b) * .44); }
+      .az-round.big { --b: clamp(76px, 21vw, 94px); width: var(--b); height: var(--b); font-size: calc(var(--b) * .45); }
+      .az-mini { width: 40px; height: 40px; font-size: 19px; } .az-actions { gap: clamp(14px, 5vw, 24px); }
       .az-who { padding: 2px 6px; } .az-who b { display: none; } .az-stats > span, .az-top-btns button, #az-app .az-fsx { padding: 4px 8px; }
       .az-stats, .az-top-btns { gap: 4px; } .az-top { padding: 10px 8px; }
       .az-top { order: 0; } .az-levels { order: 1; padding: 10px 12px 0; } .az-lhead { order: 2; padding-top: 10px; } .az-row { order: 3; } .az-idea { order: 4; }
