@@ -535,8 +535,8 @@ canvas#game {
 .joy-arrow.right { right: 7px; top: 50%; transform: translateY(-50%); }
 .joystick.vertical .joy-arrow.left, .joystick.vertical .joy-arrow.right { display: none; }
 
-/* gumb za celozaslonsko (pod canvasom) */
-.fs-enter { display: inline-block; margin-top: 12px; }
+/* gumb za celozaslonsko (nad okvirjem igre) */
+.fs-enter { display: inline-block; margin: 0 0 12px; }
 
 /* izhod iz celozaslonskega (zgoraj desno) */
 .fs-exit {

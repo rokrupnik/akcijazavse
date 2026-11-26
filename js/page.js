@@ -107,11 +107,11 @@
     exitBtn.setAttribute("aria-label", "exit");
     stage.appendChild(exitBtn);
 
-    // gumb celozaslonsko (pod canvasom)
+    // gumb celozaslonsko (nad okvirjem igre, da je na telefonu takoj viden)
     const fsBtn = document.createElement("button");
     fsBtn.className = "fs-enter ghost-btn"; fsBtn.type = "button";
     fsBtn.textContent = (L() === "en" ? "⛶ Full screen" : "⛶ Celozaslonsko");
-    stage.insertAdjacentElement("afterend", fsBtn);
+    stage.insertAdjacentElement("beforebegin", fsBtn);
 
     // igra registrira svoji akciji
     let prim = null, sec = null;

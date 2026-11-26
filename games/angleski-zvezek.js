@@ -518,7 +518,7 @@
   const fsBtn = document.createElement("button");
   fsBtn.type = "button"; fsBtn.className = "fs-enter ghost-btn";
   fsBtn.textContent = UI === "en" ? "⛶ Full screen" : "⛶ Celozaslonsko";
-  root.insertAdjacentElement("afterend", fsBtn);
+  root.insertAdjacentElement("beforebegin", fsBtn);   // nad okvirjem, kot pri drugih igrah
   function setFs(on, pseudo) {
     fsOn = on; fsPseudo = on && !!pseudo;
     root.classList.toggle("az-fs", fsOn); root.classList.toggle("az-pfs", fsPseudo);
