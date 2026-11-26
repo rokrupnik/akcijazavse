@@ -685,7 +685,7 @@
     if (type === "learn") runLearn(ctx); else if (type === "quiz") runQuiz(ctx); else runSpeak(ctx);
   }
   const tHead = (i, n) => '<div class="az-thead"><button class="az-back" data-a="quit" aria-label="quit">✕</button><div class="az-prog"><i style="width:' + Math.round((i / n) * 100) + '%"></i></div><span class="az-count">' + Math.min(i + 1, n) + "/" + n + "</span></div>";
-  const tipHtml = (it) => S.tipSay + " <b>«" + esc(it.tip) + "»</b> 🔊";
+  const tipHtml = (it) => S.tipSay + " <b>" + esc(it.tip) + "</b> 🔊";
   const slLine = (it) => '<div class="az-sl"><span class="az-flag">SLO</span> ' + esc(it.sl) + (it.open ? ' <small>' + S.sayName + "</small>" : "") + (hasSl() ? ' <button class="az-mini" data-a="sl" aria-label="slovensko">🔊</button>' : "") + "</div>";
 
   function runLearn(ctx) {
@@ -766,7 +766,7 @@
         '<div class="az-actions"><button class="az-round" data-a="hear">' + (sayMode ? "💡" : "🔊") + "</button>" +
         (parent && !canRecord ? "" : '<button class="az-mic" data-a="mic" aria-label="mic">🎤</button>') +
         '<button class="az-round" data-a="slow" aria-label="slow"' + (sayMode ? ' style="visibility:hidden"' : "") + ">🐢</button></div>" +
-        (it.tip ? '<button class="az-tip" data-a="tip">💡 ' + (sayMode ? S.tipGen + " <b>«" + esc(it.tipSl) + "»</b>" : tipHtml(it)) + "</button>" : "") +
+        (it.tip ? '<button class="az-tip" data-a="tip">💡 ' + (sayMode ? S.tipGen + " <b>" + esc(it.tipSl) + "</b>" : tipHtml(it)) + "</button>" : "") +
         '<div class="az-fb" id="az-fb">' + (parent ? S.parentTip : S.tapMic) + "</div>" +
         '<div class="az-under" id="az-under">' + (parent ? '<button class="az-btn ok" data-a="yes">' + S.yes + '</button><button class="az-btn ghost" data-a="no">' + S.no + "</button>" : "") + "</div></div>",
         onClick);
