@@ -80,13 +80,15 @@
   const C = (en, sl, e, o) => Object.assign({ en, sl, e }, o || {});
   const N = (n, en, sl) => ({ en, sl, n });
   const K = (en, sl, c) => ({ en, sl, c });
+  const COL = { red: "#e53935", blue: "#1e63d6", green: "#2e9e4f", yellow: "#ffd92e", orange: "#ff8c1a", black: "#1c1c1c",
+    pink: "#ff7fb6", purple: "#8e44c9", white: "#ffffff", brown: "#8a5a33", grey: "#9aa0a6" };
 
   const LEVELS = [
     {
       id: "L1", name: { sl: "Pozdravi in razred", en: "Hello & classroom" }, badge: "👋", color: "#ff8a5b",
       chapters: [
         { id: "greet", e: "👋", name: { sl: "Pozdravi", en: "Greetings" }, items: [
-          C("Hello", "Živjo", "👋"), C("Goodbye", "Nasvidenje", "🙋"), C("Good morning", "Dobro jutro", "🌅"),
+          C("Hello", "Živjo", "👋"), C("Goodbye", "Nasvidenje", "👋🚶"), C("Good morning", "Dobro jutro", "🌅"),
           C("Good afternoon", "Dober dan", "☀️"), C("Nice to meet you", "Me veseli", "🤝"),
           C("My name is …", "Ime mi je …", "🙂", { open: 1, say: "My name is" }),
         ] },
@@ -105,8 +107,8 @@
           C("Turn left", "Obrni se levo", "⬅️"), C("Open your book", "Odpri knjigo", "📖"), C("Close your book", "Zapri knjigo", "📕"),
         ] },
         { id: "instr1", e: "✂️", name: { sl: "Navodila 1", en: "Instructions 1" }, items: [
-          C("Look", "Poglej", "👀"), C("Read", "Beri", "📖"), C("Write", "Piši", "✏️"), C("Cut", "Reži", "✂️"),
-          C("Colour", "Barvaj", "🖍️"), C("Stick", "Lepi", null, { k: "glue" }), C("Draw", "Riši", "🎨"),
+          C("Look", "Poglej", "👀"), C("Read", "Beri", "🤓📖"), C("Write", "Piši", "✏️"), C("Cut", "Reži", "✂️"),
+          C("Colour", "Barvaj", "🖍️"), C("Stick", "Lepi", "@glue"), C("Draw", "Riši", "🎨"),
         ] },
         { id: "instr2", e: "👉", name: { sl: "Navodila 2", en: "Instructions 2" }, items: [
           C("Say", "Povej", "🗣️"), C("Touch", "Dotakni se", "👆"), C("Point", "Pokaži", "👉"), C("Find", "Poišči", "🔍"),
@@ -120,12 +122,12 @@
       id: "L2", name: { sl: "Barve in številke", en: "Colours & numbers" }, badge: "🌈", color: "#8e6bf0",
       chapters: [
         { id: "col1", e: "🖍️", name: { sl: "Barve 1", en: "Colours 1" }, items: [
-          K("red", "rdeča", "#e53935"), K("blue", "modra", "#1e63d6"), K("green", "zelena", "#2e9e4f"),
-          K("yellow", "rumena", "#ffd92e"), K("orange", "oranžna", "#ff8c1a"), K("black", "črna", "#1c1c1c"),
+          K("red", "rdeča", COL.red), K("blue", "modra", COL.blue), K("green", "zelena", COL.green),
+          K("yellow", "rumena", COL.yellow), K("orange", "oranžna", COL.orange), K("black", "črna", COL.black),
         ] },
         { id: "col2", e: "🎨", name: { sl: "Barve 2", en: "Colours 2" }, items: [
-          K("pink", "roza", "#ff7fb6"), K("purple", "vijolična", "#8e44c9"), K("white", "bela", "#ffffff"),
-          K("brown", "rjava", "#8a5a33"), K("grey", "siva", "#9aa0a6"),
+          K("pink", "roza", COL.pink), K("purple", "vijolična", COL.purple), K("white", "bela", COL.white),
+          K("brown", "rjava", COL.brown), K("grey", "siva", COL.grey),
         ] },
         { id: "num1", e: "🔢", name: { sl: "Številke 1–10", en: "Numbers 1–10" }, items: [
           N(1, "one", "ena"), N(2, "two", "dve"), N(3, "three", "tri"), N(4, "four", "štiri"), N(5, "five", "pet"),
@@ -154,35 +156,35 @@
       chapters: [
         { id: "things1", e: "🏫", name: { sl: "Šolske stvari 1", en: "School things 1" }, items: [
           C("school", "šola", "🏫"), C("teacher", "učiteljica", "👩‍🏫"), C("pupils", "učenci", "🧒👧"), C("school bag", "šolska torba", "🎒"),
-          C("glue", "lepilo", null, { k: "glue" }), C("pencil", "svinčnik", "✏️"), C("ruler", "ravnilo", "📏"), C("pen", "pero", "🖊️"), C("computer", "računalnik", "💻"),
+          C("glue", "lepilo", "@glue"), C("pencil", "svinčnik", "✏️"), C("ruler", "ravnilo", "📏"), C("pen", "pero", "🖊️"), C("computer", "računalnik", "💻"),
         ] },
         { id: "things2", e: "📚", name: { sl: "Šolske stvari 2", en: "School things 2" }, items: [
-          C("markers", "flomastri", null, { k: "marker" }), C("books", "knjige", "📚"), C("rubber", "radirka", null, { k: "rubber", a: ["eraser"] }),
-          C("whiteboard", "tabla", null, { k: "board" }), C("sponge", "goba", "🧽"), C("chalk", "kreda", null, { k: "chalk", a: ["chalks"] }),
-          C("pencil sharpener", "šilček", null, { k: "sharpener" }), C("desk", "miza", null, { k: "desk" }), C("chair", "stol", "🪑"),
+          C("markers", "flomastri", "@markers"), C("books", "knjige", "📚"), C("rubber", "radirka", "@rubber", { a: ["eraser"] }),
+          C("whiteboard", "tabla", "@board"), C("sponge", "goba", "🧽"), C("chalk", "kreda", "@chalk", { a: ["chalks"] }),
+          C("pencil sharpener", "šilček", "@sharpener"), C("desk", "miza", "@desk"), C("chair", "stol", "🪑"),
         ] },
         { id: "things3", e: "✏️", name: { sl: "Šolske stvari 3", en: "School things 3" }, items: [
-          C("coloured pencils", "barvice", "🖍️"), C("pencil case", "peresnica", null, { k: "pencilcase" }), C("scissors", "škarje", "✂️"),
-          C("notebook", "zvezek", "📒"), C("timetable", "urnik", "📅"), C("workbook", "delovni zvezek", "📓"),
+          C("coloured pencils", "barvice", "@cpencils"), C("pencil case", "peresnica", "@pencilcase"), C("scissors", "škarje", "✂️"),
+          C("notebook", "zvezek", "📒"), C("timetable", "urnik", "@timetable"), C("workbook", "delovni zvezek", "📓"),
           C("paintbrush", "čopič", "🖌️"), C("crayon", "voščenka", "🖍️"), C("backpack", "nahrbtnik", "🎒"),
         ] },
         { id: "whats", e: "❓", name: { sl: "Kaj je to?", en: "What's this?" }, items: [
           C("What's this?", "Kaj je to?", "❓"), C("It's a book", "To je knjiga", "📕"), C("It's a pencil", "To je svinčnik", "✏️"),
-          C("It's a pen", "To je pero", "🖊️"), C("It's a rubber", "To je radirka", null, { k: "rubber", a: ["it's an eraser"] }),
-          C("It's a desk", "To je miza", null, { k: "desk" }), C("It's a bag", "To je torba", "🎒"), C("It's a ruler", "To je ravnilo", "📏"),
-          C("It's a pencil case", "To je peresnica", null, { k: "pencilcase" }),
+          C("It's a pen", "To je pero", "🖊️"), C("It's a rubber", "To je radirka", "@rubber", { a: ["it's an eraser"] }),
+          C("It's a desk", "To je miza", "@desk"), C("It's a bag", "To je torba", "🎒"), C("It's a ruler", "To je ravnilo", "📏"),
+          C("It's a pencil case", "To je peresnica", "@pencilcase"),
         ] },
         { id: "colthings", e: "🌈", name: { sl: "Barvne stvari", en: "Coloured things" }, items: [
-          C("It's a green pencil case", "To je zelena peresnica", null, { k: "pencilcase", c: "#2e9e4f" }),
-          C("It's a blue crayon", "To je modra voščenka", "🖍️", { c: "#1e63d6" }),
-          C("It's a purple sharpener", "To je vijoličen šilček", null, { k: "sharpener", c: "#8e44c9" }),
-          C("It's a brown bag", "To je rjava torba", "🎒", { c: "#8a5a33" }),
-          C("It's a red ruler", "To je rdeče ravnilo", "📏", { c: "#e53935" }),
-          C("It's a grey pencil", "To je siv svinčnik", "✏️", { c: "#9aa0a6" }),
+          C("It's a green pencil case", "To je zelena peresnica", "@pencilcase:" + COL.green),
+          C("It's a blue crayon", "To je modra voščenka", "@crayon:" + COL.blue),
+          C("It's a purple sharpener", "To je vijoličen šilček", "@sharpener:" + COL.purple),
+          C("It's a brown bag", "To je rjava torba", "@bag:" + COL.brown),
+          C("It's a red ruler", "To je rdeče ravnilo", "@ruler:" + COL.red),
+          C("It's a grey pencil", "To je siv svinčnik", "@pencil:" + COL.grey),
         ] },
         { id: "yesno", e: "✅", name: { sl: "Da ali ne?", en: "Yes or no?" }, items: [
           C("Is it a pen?", "Ali je to pero?", "🖊️❓"), C("Yes, it is.", "Da, je.", "✅"), C("No, it isn't.", "Ne, ni.", "❌"),
-          C("Is it a book?", "Ali je to knjiga?", "📖❓"), C("Is it an eraser?", "Ali je to radirka?", "🧐"), C("Is it a pencil?", "Ali je to svinčnik?", "✏️❓"),
+          C("Is it a book?", "Ali je to knjiga?", "📖❓"), C("Is it an eraser?", "Ali je to radirka?", "@rubber ❓"), C("Is it a pencil?", "Ali je to svinčnik?", "✏️❓"),
         ] },
         { id: "mix3", e: "🎯", mix: 1 },
       ],
@@ -192,32 +194,34 @@
       chapters: [
         { id: "havegot", e: "🎒", name: { sl: "Imam, nimam", en: "Have got" }, items: [
           C("I have got a notebook", "Imam zvezek", "📒✅"), C("I haven't got a ruler", "Nimam ravnila", "📏❌"),
-          C("I have got a pencil case", "Imam peresnico", "👝✅"), C("I haven't got a pen", "Nimam peresa", "🖊️❌"),
+          C("I have got a pencil case", "Imam peresnico", "@pencilcase ✅"), C("I haven't got a pen", "Nimam peresa", "🖊️❌"),
           C("Have you got a pen?", "Ali imaš pero?", "🖊️❓"), C("Yes, I have.", "Da, imam.", "✅"), C("No, I haven't.", "Ne, nimam.", "❌"),
           C("What have you got in your school bag?", "Kaj imaš v šolski torbi?", "🎒❓"),
         ] },
         { id: "where", e: "📍", name: { sl: "Kje je?", en: "Where is it?" }, items: [
           C("Where is the book?", "Kje je knjiga?", "📕❓"), C("The book is in the school bag", "Knjiga je v šolski torbi", "📕➡️🎒"),
-          C("The pen is on the desk", "Pero je na mizi", "🖊️⬆️"), C("The book is under the chair", "Knjiga je pod stolom", "🪑⬇️📕"),
-          C("The pencil is under the chair", "Svinčnik je pod stolom", "🪑⬇️✏️"), C("The ruler is in the school bag", "Ravnilo je v šolski torbi", "📏➡️🎒"),
-          C("The sharpener is on the book", "Šilček je na knjigi", "📕⬆️"),
+          C("The pen is on the desk", "Pero je na mizi", null, { st: ["🖊️", "@desk"] }), C("The book is under the chair", "Knjiga je pod stolom", null, { st: ["🪑", "📕"] }),
+          C("The pencil is under the chair", "Svinčnik je pod stolom", null, { st: ["🪑", "✏️"] }), C("The ruler is in the school bag", "Ravnilo je v šolski torbi", "📏➡️🎒"),
+          C("The sharpener is on the book", "Šilček je na knjigi", null, { st: ["@sharpener", "📕"] }),
         ] },
         { id: "jobs", e: "🚌", name: { sl: "Poklici", en: "Jobs" }, items: [
-          C("The teacher is in a classroom", "Učiteljica je v učilnici", "👩‍🏫"), C("The sports teacher works in a gym", "Učitelj telovadbe dela v telovadnici", "🏀"),
-          C("The librarian works in a library", "Knjižničarka dela v knjižnici", "📚"), C("The bus driver drives a bus", "Voznik vozi avtobus", "🚌"),
-          C("The cleaner works in a school hall", "Čistilka dela na hodniku", "🧹"),
-          C("librarian", "knjižničarka", "👩‍💼"), C("bus driver", "voznik avtobusa", "🚍"), C("cleaner", "čistilka", "🧽"),
+          C("The teacher is in a classroom", "Učiteljica je v učilnici", "👩‍🏫"), C("The sports teacher works in a gym", "Učitelj telovadbe dela v telovadnici", "🤸🏀"),
+          C("The librarian works in a library", "Knjižničarka dela v knjižnici", "📚🏛️"), C("The bus driver drives a bus", "Voznik vozi avtobus", "🚌"),
+          C("The cleaner works in a school hall", "Čistilka dela na hodniku", "🧹🚪"),
+          C("librarian", "knjižničarka", "👩‍💼📚"), C("bus driver", "voznik avtobusa", "🧑🚌"), C("cleaner", "čistilka", "🧹🪣"),
         ] },
         { id: "halloween", e: "🎃", name: { sl: "Noč čarovnic", en: "Halloween" }, items: [
-          C("A pumpkin is orange", "Buča je oranžna", "🎃"), C("A skeleton is pink", "Okostnjak je roza", "💀"), C("Bats are yellow", "Netopirji so rumeni", "🦇"),
-          C("A witch is black and red", "Čarovnica je črna in rdeča", "🧙‍♀️"), C("A mummy is green", "Mumija je zelena", "🧟"),
-          C("A vampire is grey and blue", "Vampir je siv in moder", "🧛"), C("Candies are like the rainbow", "Bonboni so kot mavrica", "🍬🌈"),
+          C("A pumpkin is orange", "Buča je oranžna", "🎃", { d: [COL.orange] }), C("A skeleton is pink", "Okostnjak je roza", "💀", { d: [COL.pink] }),
+          C("Bats are yellow", "Netopirji so rumeni", "🦇🦇", { d: [COL.yellow] }),
+          C("A witch is black and red", "Čarovnica je črna in rdeča", "🧙‍♀️", { d: [COL.black, COL.red] }), C("A mummy is green", "Mumija je zelena", "@mummy", { d: [COL.green] }),
+          C("A vampire is grey and blue", "Vampir je siv in moder", "🧛", { d: [COL.grey, COL.blue] }), C("Candies are like the rainbow", "Bonboni so kot mavrica", "🍬🌈"),
         ] },
         { id: "cauldron", e: "🐸", name: { sl: "Čarovniški kotel", en: "The witch's cauldron" }, items: [
-          C("Colour the cat black", "Pobarvaj mačko črno", "🐈"), C("Colour the frog green", "Pobarvaj žabo zeleno", "🐸"),
-          C("Colour the spider brown", "Pobarvaj pajka rjavo", "🕷️"), C("Colour the snake red and yellow", "Pobarvaj kačo rdeče in rumeno", "🐍"),
-          C("Colour the bubbles pink and purple", "Pobarvaj mehurčke roza in vijolično", "🫧"), C("Colour the bat brown and grey", "Pobarvaj netopirja rjavo in sivo", "🦇"),
-          C("Colour the cauldron blue and orange", "Pobarvaj kotel modro in oranžno", "🍲"),
+          C("Colour the cat black", "Pobarvaj mačko črno", "🐈", { d: [COL.black] }), C("Colour the frog green", "Pobarvaj žabo zeleno", "🐸", { d: [COL.green] }),
+          C("Colour the spider brown", "Pobarvaj pajka rjavo", "🕷️", { d: [COL.brown] }), C("Colour the snake red and yellow", "Pobarvaj kačo rdeče in rumeno", "🐍", { d: [COL.red, COL.yellow] }),
+          C("Colour the bubbles pink and purple", "Pobarvaj mehurčke roza in vijolično", "🫧", { d: [COL.pink, COL.purple] }),
+          C("Colour the bat brown and grey", "Pobarvaj netopirja rjavo in sivo", "🦇", { d: [COL.brown, COL.grey] }),
+          C("Colour the cauldron blue and orange", "Pobarvaj kotel modro in oranžno", "@cauldron", { d: [COL.blue, COL.orange] }),
         ] },
         { id: "mix4", e: "🎯", mix: 1 },
       ],
@@ -226,15 +230,26 @@
   LEVELS.forEach((L) => L.chapters.forEach((ch) => { if (ch.mix) ch.name = { sl: S.mixName, en: S.mixName }; }));
 
   const SV = (b) => '<svg class="az-svg" viewBox="0 0 64 64" fill="none" stroke="#2b2b2b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">' + b + "</svg>";
+  const tri = (f) => [10, 27, 44].map((x, i) => f(x, [COL.red, COL.blue, COL.green][i])).join("");
   const SVG = {
-    rubber: SV('<g transform="rotate(-20 32 32)"><rect x="9" y="21" width="46" height="22" rx="4" fill="#f7a6c0"/><path d="M27 21v22H13a4 4 0 0 1-4-4V25a4 4 0 0 1 4-4z" fill="#6fb6ff"/></g>'),
-    sharpener: SV('<path d="M10 22h32l12 9v8l-12 9H10z" fill="#ff8a5b"/><circle cx="23" cy="35" r="7" fill="#3a3a3a"/><rect x="34" y="27" width="13" height="5" fill="#e3e3e3"/>'),
-    pencilcase: SV('<rect x="5" y="19" width="54" height="28" rx="13" fill="#5bc0be"/><path d="M13 28h36" stroke-dasharray="3 4"/><circle cx="52" cy="28" r="3" fill="#ffd166"/>'),
-    chalk: SV('<rect x="8" y="14" width="32" height="10" rx="2" fill="#fff" transform="rotate(18 24 19)"/><rect x="22" y="30" width="32" height="10" rx="2" fill="#ffe08a" transform="rotate(-14 38 35)"/><rect x="8" y="44" width="32" height="10" rx="2" fill="#bfe3ff" transform="rotate(8 24 49)"/>'),
-    board: SV('<rect x="6" y="9" width="52" height="36" rx="3" fill="#fff"/><rect x="14" y="45" width="36" height="6" fill="#c9c9c9"/><path d="M14 21h20M14 30h28" stroke="#3b82f6" stroke-width="3"/>'),
-    desk: SV('<path d="M13 27v26M51 27v26" stroke-width="4"/><rect x="5" y="19" width="54" height="9" rx="2" fill="#c98b4a"/><rect x="33" y="28" width="17" height="12" fill="#e0a868"/>'),
-    marker: SV('<g transform="rotate(-35 32 32)"><rect x="6" y="25" width="36" height="14" rx="3" fill="#3b82f6"/><rect x="42" y="28" width="9" height="8" fill="#e3e3e3"/><path d="M51 29l7 3-7 3z" fill="#3b82f6"/></g>'),
-    glue: SV('<rect x="22" y="18" width="20" height="38" rx="3" fill="#fff"/><rect x="23.5" y="30" width="17" height="13" fill="#e53935" stroke="none"/><rect x="24" y="7" width="16" height="11" rx="2" fill="#e53935"/>'),
+    rubber: () => SV('<g transform="rotate(-20 32 32)"><rect x="9" y="21" width="46" height="22" rx="4" fill="#f7a6c0"/><path d="M27 21v22H13a4 4 0 0 1-4-4V25a4 4 0 0 1 4-4z" fill="#6fb6ff"/></g>'),
+    sharpener: (c) => SV('<path d="M10 22h32l12 9v8l-12 9H10z" fill="' + (c || "#ff8a5b") + '"/><circle cx="23" cy="35" r="7" fill="#3a3a3a"/><rect x="34" y="27" width="13" height="5" fill="#e3e3e3"/>'),
+    pencilcase: (c) => SV('<rect x="5" y="19" width="54" height="28" rx="13" fill="' + (c || "#5bc0be") + '"/><path d="M13 28h36" stroke-dasharray="3 4"/><circle cx="52" cy="28" r="3" fill="#ffd166"/>'),
+    chalk: () => SV('<rect x="8" y="14" width="32" height="10" rx="2" fill="#fff" transform="rotate(18 24 19)"/><rect x="22" y="30" width="32" height="10" rx="2" fill="#ffe08a" transform="rotate(-14 38 35)"/><rect x="8" y="44" width="32" height="10" rx="2" fill="#bfe3ff" transform="rotate(8 24 49)"/>'),
+    board: () => SV('<rect x="6" y="9" width="52" height="36" rx="3" fill="#fff"/><rect x="14" y="45" width="36" height="6" fill="#c9c9c9"/><path d="M14 21h20M14 30h28" stroke="#3b82f6" stroke-width="3"/>'),
+    desk: () => SV('<path d="M13 27v26M51 27v26" stroke-width="4"/><rect x="5" y="19" width="54" height="9" rx="2" fill="#c98b4a"/><rect x="33" y="28" width="17" height="12" fill="#e0a868"/>'),
+    glue: () => SV('<rect x="22" y="18" width="20" height="38" rx="3" fill="#fff"/><rect x="23.5" y="30" width="17" height="13" fill="#e53935" stroke="none"/><rect x="24" y="7" width="16" height="11" rx="2" fill="#e53935"/>'),
+    // flomastri: trije, s pokrovčki
+    markers: () => SV(tri((x, c) => '<rect x="' + x + '" y="22" width="11" height="36" rx="3" fill="' + c + '"/><rect x="' + (x + 1.5) + '" y="6" width="8" height="16" rx="2.5" fill="' + c + '"/><path d="M' + x + " 30h11" + '"/>')),
+    // barvice: trije ošiljeni svinčniki v barvah
+    cpencils: () => SV(tri((x, c) => '<rect x="' + x + '" y="24" width="11" height="34" fill="' + c + '"/><path d="M' + x + " 24l5.5-15 5.5 15z" + '" fill="#f3d9a4"/><path d="M' + (x + 3.6) + " 14.2l1.9-5.2 1.9 5.2z" + '" fill="' + c + '" stroke="none"/>')),
+    crayon: (c) => SV('<g transform="rotate(-40 32 32)"><path d="M50 26l10 6-10 6z" fill="' + c + '"/><rect x="6" y="24" width="44" height="16" rx="2" fill="' + c + '"/><rect x="17" y="24" width="22" height="16" fill="#fff" opacity=".5" stroke="none"/><path d="M17 24v16M39 24v16"/></g>'),
+    bag: (c) => SV('<path d="M24 15v-4a8 8 0 0 1 16 0v4"/><rect x="12" y="14" width="40" height="43" rx="12" fill="' + c + '"/><rect x="20" y="35" width="24" height="15" rx="4" fill="#fff" opacity=".35"/><path d="M20 26h24"/>'),
+    ruler: (c) => SV('<g transform="rotate(-30 32 32)"><rect x="3" y="24" width="58" height="16" rx="2" fill="' + c + '"/><path d="M11 24v6M19 24v9M27 24v6M35 24v9M43 24v6M51 24v9"/></g>'),
+    pencil: (c) => SV('<g transform="rotate(-40 32 32)"><rect x="5" y="25" width="39" height="14" fill="' + c + '"/><path d="M44 25l15 7-15 7z" fill="#f3d9a4"/><path d="M54 29.6l5 2.4-5 2.4z" fill="#2b2b2b"/><rect x="5" y="25" width="8" height="14" fill="#f7a6c0"/></g>'),
+    timetable: () => SV('<rect x="6" y="9" width="52" height="46" rx="3" fill="#fff"/><path d="M6 20V12a3 3 0 0 1 3-3h46a3 3 0 0 1 3 3v8z" fill="#ffd166"/><rect x="19" y="20" width="13" height="12" fill="#6fb6ff" stroke="none"/><rect x="32" y="32" width="13" height="11" fill="#f7a6c0" stroke="none"/><rect x="45" y="20" width="13" height="12" fill="#9be0a8" stroke="none"/><rect x="19" y="43" width="13" height="12" fill="#ffb37a" stroke="none"/><path d="M6 20h52M6 32h52M6 43h52M19 9v46M32 9v46M45 9v46" stroke-width="2"/>'),
+    mummy: () => SV('<rect x="18" y="5" width="28" height="27" rx="12" fill="#7ccf6b"/><rect x="13" y="30" width="38" height="29" rx="8" fill="#7ccf6b"/><path d="M19 12h26M14 39h36M14 47h36M19 55h26" stroke-width="2"/><rect x="22" y="17" width="20" height="9" rx="3" fill="#2b2b2b"/><circle cx="28" cy="21.5" r="2" fill="#fff" stroke="none"/><circle cx="36" cy="21.5" r="2" fill="#fff" stroke="none"/>'),
+    cauldron: () => SV('<path d="M19 53l-5 7M45 53l5 7"/><path d="M9 24c-5 17 4 33 23 33s28-16 23-33z" fill="#1e63d6"/><ellipse cx="32" cy="23" rx="25" ry="6.5" fill="#ff8c1a"/>'),
   };
 
   /* ---------------- stanje ---------------- */
@@ -434,19 +449,35 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
+  // Niz sličice: emojiji in/ali risbice "@ime" oz. "@ime:#barva", ločeni s presledki ("@rubber ❓").
+  function glyphs(str) {
+    let html = "", n = 0;
+    String(str).split(" ").forEach((t) => {
+      if (!t) return;
+      if (t[0] === "@") { const p = t.slice(1).split(":"); html += (SVG[p[0]] || SVG.rubber)(p[1]); n++; }
+      else if (/^\d+$/.test(t)) { html += "&#8201;" + t; n++; }
+      else { html += esc(t); n += Array.from(t.replace(/\ufe0f/g, "").replace(/.\u200d./gu, "x")).length; }
+    });
+    return { html, n };
+  }
+  function emo(str, cls) {   // več sličic skupaj → manjša pisava, da gredo v okvir
+    const g = glyphs(str);
+    return '<span class="az-emo ' + (cls || (g.n >= 3 ? "xs" : g.n === 2 ? "sm" : "")) + '">' + g.html + "</span>";
+  }
   function pic(it) {
-    let inner = "";
-    if (it.n != null) return '<span class="az-num">' + it.n + "</span>";
-    if (it.k) inner = SVG[it.k];
-    else if (it.e) {   // več sličic skupaj → manjša pisava, da gredo v okvir
-      const n = Array.from(it.e.replace(/[\ufe0f ]/g, "").replace(/.\u200d./gu, "x")).length;
-      inner = '<span class="az-emo' + (n >= 3 ? " xs" : n === 2 ? " sm" : "") + '">' + it.e + "</span>";
+    if (it.n != null) return '<span class="az-num' + (it.n >= 100 ? " n3" : "") + '">' + it.n + "</span>";
+    if (it.st) return '<span class="az-stack">' + emo(it.st[0], "st") + emo(it.st[1], "st") + "</span>";   // zgoraj / spodaj
+    if (it.d) {   // sličica + barvne pike (barve iz povedi)
+      let dots = "";
+      it.d.forEach((c) => { dots += '<i style="background:' + c + '"></i>'; });
+      return '<span class="az-stack">' + emo(it.e, glyphs(it.e).n >= 2 ? "wd2" : "wd") + '<span class="az-dots">' + dots + "</span></span>";
     }
+    const inner = it.e ? emo(it.e) : "";
     if (it.c) return '<span class="az-swatch" style="background:' + it.c + '">' + inner + "</span>";
     return inner;
   }
-  function starsHtml(n, cls) {
-    let h = '<span class="az-stars ' + (n >= 3 ? "gold " : "") + (cls || "") + '">';
+  function starsHtml(n, cls, gold) {
+    let h = '<span class="az-stars ' + ((gold === undefined ? n >= 3 : gold) ? "gold " : "") + (cls || "") + '">';
     for (let i = 0; i < 3; i++) h += '<i class="' + (i < n ? "on" : "") + '">' + (i < n ? "★" : "☆") + "</i>";
     return h + "</span>";
   }
@@ -522,7 +553,7 @@
         '<span class="az-card-img" style="background:linear-gradient(135deg,' + L.color + ',' + L.color + 'aa 60%,#fff6)"><span>' + ch.e + "</span></span>" +
         '<span class="az-card-body"><span class="az-cat">' + esc(tx(L.name)) + " • " + (k + 1) + "</span>" +
         '<span class="az-card-title">' + esc(tx(ch.name)) + "</span>" +
-        '<span class="az-card-foot">' + starsHtml(inf.gold ? 3 : inf.complete ? 3 : 0, inf.gold ? "" : "silver") + '<span class="az-pill">' + inf.done + "/" + inf.total + "</span></span></span>" +
+        '<span class="az-card-foot">' + starsHtml(inf.complete ? 3 : 0, "", inf.gold) + '<span class="az-pill">' + inf.done + "/" + inf.total + "</span></span></span>" +
         '<span class="az-bar"><i style="width:' + Math.round((inf.done / inf.total) * 100) + '%"></i></span></button>';
     });
     cards += '<div class="az-medal-wrap">' + medal(st, L.badge, 112) + '<div class="az-medal-cap">' + (st === "gold" ? S.badgeGold : st === "silver" ? S.badgeSilver : S.badgeLocked) + "</div></div>";
