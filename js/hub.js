@@ -54,6 +54,8 @@
       let btns = "";
       if (s.game) btns += `<a class="story-btn play" href="${s.game}">${T("play_btn")}</a>`;
       if (s.comic) btns += `<a class="story-btn read" href="strip.html?story=${s.comic}">${T("read_btn")}</a>`;
+      // ena sama možnost (samo igra ali samo strip): klik kjer koli na kartici jo odpre
+      if (!!s.game !== !!s.comic) card.classList.add("one");
       card.innerHTML =
         `<div class="story-cover" style="background-image:url('${s.cover}')">` +
         `<div class="story-badges">` +

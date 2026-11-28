@@ -4,17 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
-  <title data-i18n-doctitle="az_title">Angleški zvezek</title>
-  <meta name="description" content="Igre in stripi, ki jih ustvarjajo bratje Simon, Jakob in Andrej." />
+  <title data-i18n-doctitle="az_title">Angleški zvezek – igra – Akcija za vse</title>
+  <!-- seo:start (ustvari tools/seo.js) -->
+  <meta name="description" content="Učenje angleščine z govorjenjem! Besede in povedi so iz Simonovega šolskega zvezka: pozdravi, barve, številke, šolske stvari in še več. Poslušaj, kako se reče, povej v mikrofon in zbiraj zvezdice — sive za delno, zlate za vse pravilno. Za vsak opravljen sklop dobiš značko!" />
+  <link rel="canonical" href="https://www.akcijazavse.si/games/angleski-zvezek.html" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://www.akcijazavse.si/" />
-  <meta property="og:title" content="Akcija za vse" />
-  <meta property="og:description" content="Igre in stripi, ki jih ustvarjajo bratje Simon, Jakob in Andrej." />
+  <meta property="og:site_name" content="Akcija za vse" />
+  <meta property="og:url" content="https://www.akcijazavse.si/games/angleski-zvezek.html" />
+  <meta property="og:title" content="Angleški zvezek – igra – Akcija za vse" />
+  <meta property="og:description" content="Učenje angleščine z govorjenjem! Besede in povedi so iz Simonovega šolskega zvezka: pozdravi, barve, številke, šolske stvari in še več. Poslušaj, kako se reče, povej v mikrofon in zbiraj zvezdice — sive za delno, zlate za vse pravilno. Za vsak opravljen sklop dobiš značko!" />
   <meta property="og:image" content="https://www.akcijazavse.si/assets/og.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://www.akcijazavse.si/assets/og.jpg" />
+  <!-- seo:end -->
   <link rel="stylesheet" href="../style.css" />
   <style>
     /* ---------- Angleški zvezek: šolska tabla + papirnate kartice ---------- */
@@ -49,6 +53,9 @@
     .az-slot.empty { background: rgba(255,255,255,.08); color: #fff !important; border: 3px dashed rgba(255,255,255,.5); box-shadow: none; }
     .az-slot-av { font-size: 58px; line-height: 1.15; } .az-slot b { font-size: 22px; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .az-slot small { opacity: .75; font-size: 15px; margin-bottom: 6px; } .az-slot-main:active, .az-slot.empty:active { transform: translate(1px, 2px); }
+    .az-howto { width: min(100% - 28px, 700px); margin: 4px auto 10px; background: rgba(0,0,0,.22); border: 2px solid rgba(255,255,255,.18); border-radius: 14px; padding: 10px 14px 12px; font-size: clamp(14px, 3.8vw, 16px); line-height: 1.45; }
+    #az-app .az-howto h3 { margin: 0 0 6px; font-size: 1.15em; color: #7df0b4; }
+    .az-howto p { margin: 0 0 7px; } .az-howto p:last-child { margin: 0; } .az-howto b { color: #ffe27a; }
     .az-slot-del { position: absolute; top: 7px; right: 8px; border: 0; background: none; font-size: 18px; opacity: .5; padding: 4px; }
     .az-new { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 8px 16px 22px; font-size: 19px; font-weight: 700; text-align: center; }
     .az-new input { font-family: inherit; font-size: 24px; font-weight: 700; text-align: center; width: min(280px, 90%); padding: 8px 10px; border: 3px solid #1a1a1a; border-radius: 12px; background: #fffdf5; color: #1a1a1a; -webkit-user-select: text; user-select: text; margin-bottom: 8px; }
@@ -197,7 +204,12 @@
       .az-bar { grid-column: 1 / -1; }
       .az-medal-wrap { width: 100%; flex-direction: row; justify-content: flex-start; text-align: left; gap: 12px; padding: 2px 6px; } .az-medal-wrap svg { width: 62px; height: 80px; flex: 0 0 auto; }
       .az-medal-cap { font-size: 15px; }
-      .az-slots-row { gap: 10px; padding: 10px 16px; } .az-slot, .az-slot.empty { width: min(100%, 300px); } .az-slot-main, .az-slot.empty { padding: 8px 10px 10px; } .az-slot-av { font-size: 40px; } .az-slot small { margin-bottom: 2px; }
+/* igralci kot nizke vrstice, da so navodila pod njimi vidna že na prvem zaslonu */
+      .az-slots-row { flex: 0 0 auto; gap: 8px; padding: 10px 14px; } .az-slot, .az-slot.empty { width: min(100%, 420px); }
+      .az-slot-main { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; align-items: center; justify-items: start; text-align: left; padding: 6px 42px 6px 10px; }
+      .az-slot-av { grid-row: 1 / 3; font-size: 36px; } .az-slot-main b { grid-column: 2; align-self: end; font-size: 19px; } .az-slot-main small { grid-column: 2; grid-row: 2; align-self: start; margin: 0; font-size: 14px; }
+      .az-slot-main .az-btn { grid-column: 3; grid-row: 1 / 3; font-size: 16px; padding: 6px 12px; } .az-slot-del { top: 50%; transform: translateY(-50%); right: 6px; }
+      .az-slot.empty { flex-direction: row; justify-content: center; gap: 8px; padding: 9px 10px; } .az-slot.empty .az-slot-av { font-size: 24px; } .az-slot.empty b { font-size: 18px; } .az-slot.empty small { margin: 0; }
     }
     /* nizek pokončen zaslon: manjša sličica, da gre z namigom vse na zaslon */
     @media (max-width: 560px) and (max-height: 700px) {
@@ -207,7 +219,7 @@
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="../index.html">
+    <a class="brand" href="../">
       <span class="brand-mark">⚡</span>
       <span class="brand-name" data-i18n="site_title">Akcija za vse</span>
     </a>
@@ -219,7 +231,7 @@
   </header>
 
   <div id="wrap">
-    <a class="back-link" href="../index.html" data-i18n="back_home">← Nazaj na domov</a>
+    <a class="back-link" href="../" data-i18n="back_home">← Nazaj na domov</a>
     <h1 id="game-title" data-i18n="az_title">📒 Angleški zvezek 🎤</h1>
     <div id="az-app"></div>
     <p id="hint" data-i18n-html="az_hint"></p>

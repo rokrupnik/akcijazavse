@@ -298,6 +298,10 @@ canvas#game {
 .story-btn.play { background: #0a6cc2; border: 2px solid #08538f; }
 .story-btn.read { background: #2e9e5b; border: 2px solid #227a45; }
 .story-btn:active { transform: translate(1px, 1px); }
+/* kartica z enim samim gumbom: gumb se raztegne čez celo kartico */
+.story-card.one { position: relative; cursor: pointer; }
+.story-card.one .story-btn::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.story-card.one .story-btn:active { transform: none; }
 
 .story-card.soon {
   align-items: center;

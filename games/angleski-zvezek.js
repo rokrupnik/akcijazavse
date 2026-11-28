@@ -46,7 +46,7 @@
       settings: "Nastavitve", optParent: "Ocenjuje starš (brez prepoznavanja govora)", optSlow: "Počasnejši govor", reset: "Izbriši napredek", resetQ: "Res izbrišem ves napredek?",
       srYes: "Prepoznavanje govora: na voljo ✓", srNo: "Prepoznavanje govora v tem brskalniku ni na voljo (uporabi Chrome ali Safari). Ocenjuje starš.",
       close: "Zapri", stars: "zvezdic", days: "dni zapored",
-      who: "Kdo igra?", slotsSub: "Vsak igralec ima svoj napredek, shranjen na tej napravi.", newPlayer: "Nov igralec", slotFree: "Prosto mesto", play: "Igraj ▶",
+      who: "Kdo igra?", howto: "📖 Navodila", slotsSub: "Vsak igralec ima svoj napredek, shranjen na tej napravi.", newPlayer: "Nov igralec", slotFree: "Prosto mesto", play: "Igraj ▶",
       player: "Igralec", nameQ: "Kako ti je ime?", pickAv: "Izberi svojo žival:", start: "Začni ▶", delQ: "Res izbrišem tega igralca in ves njegov napredek?", switchP: "Zamenjaj igralca",
     },
     en: {
@@ -73,7 +73,7 @@
       settings: "Settings", optParent: "A parent scores (no speech recognition)", optSlow: "Slower speech", reset: "Erase progress", resetQ: "Really erase all progress?",
       srYes: "Speech recognition: available ✓", srNo: "Speech recognition is not available in this browser (use Chrome or Safari). A parent scores.",
       close: "Close", stars: "stars", days: "days in a row",
-      who: "Who's playing?", slotsSub: "Each player has their own progress, saved on this device.", newPlayer: "New player", slotFree: "Free slot", play: "Play ▶",
+      who: "Who's playing?", howto: "📖 How to play", slotsSub: "Each player has their own progress, saved on this device.", newPlayer: "New player", slotFree: "Free slot", play: "Play ▶",
       player: "Player", nameQ: "What's your name?", pickAv: "Pick your animal:", start: "Start ▶", delQ: "Really delete this player and all their progress?", switchP: "Switch player",
     },
   }[UI];
@@ -577,7 +577,8 @@
     try { if (synth) synth.cancel(); } catch (e) {}
   }
   const act = (e, attr) => { const el = e.target.closest("[" + attr + "]"); return el && root.contains(el) ? el.getAttribute(attr) : null; };
-  function screen(cls, html, onclick) { root.className = "az " + cls + fsCls(); root.innerHTML = html; root.onclick = onclick || null; root.scrollTop = 0; }
+  const hintEl = document.getElementById("hint");   // navodila pod okvirjem: na začetnem zaslonu so že v igri
+  function screen(cls, html, onclick) { if (hintEl) hintEl.style.display = cls === "az-slots" ? "none" : ""; root.className = "az " + cls + fsCls(); root.innerHTML = html; root.onclick = onclick || null; root.scrollTop = 0; }
 
   /* ---------------- celozaslonski način ---------------- */
   // Pravi fullscreen, kjer ga brskalnik podpira; drugače (iPhone) "psevdo": aplikacija prekrije stran.
@@ -645,6 +646,12 @@
   }
 
   /* ---------------- igralci (shranjevalni sloti) ---------------- */
+  // navodila (ista kot pod okvirjem igre) — na začetnem zaslonu, da se vidijo tudi v celozaslonskem načinu
+  function howto() {
+    const txt = window.AZV && window.AZV.t ? window.AZV.t("az_hint") : "";
+    if (!txt || txt === "az_hint") return "";
+    return '<div class="az-howto"><h3>' + S.howto + "</h3>" + txt.split(/<br\s*\/?>/).map((l) => "<p>" + l + "</p>").join("") + "</div>";
+  }
   function showSlots() {
     stopAll();
     const mine = state;
@@ -661,7 +668,7 @@
     });
     state = mine;
     screen("az-slots",
-      '<div class="az-slots-head">' + fsX + "<h2>" + S.who + '</h2><div class="az-cat">' + S.slotsSub + '</div></div><div class="az-slots-row">' + h + '</div><div class="az-idea">' + S.ideaBy + "</div>",
+      '<div class="az-slots-head">' + fsX + "<h2>" + S.who + '</h2><div class="az-cat">' + S.slotsSub + '</div></div><div class="az-slots-row">' + h + "</div>" + howto() + '<div class="az-idea">' + S.ideaBy + "</div>",
       (e) => {
         const sl = act(e, "data-slot"), nw = act(e, "data-new"), del = act(e, "data-del");
         if (del != null) { if (window.confirm(S.delQ)) { if (book.slots[+del] === state) state = fresh(); book.slots[+del] = null; save(); showSlots(); } }

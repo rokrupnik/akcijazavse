@@ -83,7 +83,16 @@
   // naslov + jezik
   function refreshLang() {
     document.getElementById("lang-btn").textContent = L() === "sl" ? "EN" : "SL";
-    titleEl.textContent = comic.title[L()] || comic.title.sl;
+    const tt = comic.title[L()] || comic.title.sl;
+    titleEl.textContent = tt;
+    // naslov zavihka, opis in canonical za iskalnike (vsak strip je svoja stran)
+    document.title = tt + (/strip|comic/i.test(tt) ? "" : " – " + window.AZV.t("type_strip").toLowerCase()) + " – " + window.AZV.t("site_title");
+    const desc = (comic.intro && (comic.intro[L()] || comic.intro.sl)) || (comic.blurb && (comic.blurb[L()] || comic.blurb.sl)) || "";
+    const md = document.querySelector('meta[name="description"]');
+    if (md && desc) md.setAttribute("content", desc);
+    let canon = document.querySelector('link[rel="canonical"]');
+    if (!canon) { canon = document.createElement("link"); canon.rel = "canonical"; document.head.appendChild(canon); }
+    canon.href = "https://www.akcijazavse.si/strip.html?story=" + encodeURIComponent(id);
     const author = SITE.authors[comic.author];
     document.getElementById("comic-author").textContent =
       author ? window.AZV.t("by_author") + " " + author.name : "";

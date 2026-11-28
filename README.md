@@ -29,6 +29,8 @@ Vse se ureja v [`js/config.js`](js/config.js):
    poljem `game` (pot do igre) in/ali `comic` (ID stripa). Kartica sama prikaže
    ustrezne gumbe (Igraj / Beri strip).
 
+3. Poženi `node tools/seo.js` — osveži `sitemap.xml` in oznake za iskalnike v `<head>`.
+
 Avtorji (slika + opis) se prav tako urejajo v `js/config.js` pod `authors`.
 Fotografije avtorjev: daj `assets/avtor-simon.jpg` ipd.; če slike ni, se pokaže začetnica.
 

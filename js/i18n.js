@@ -10,6 +10,7 @@
   const dict = {
     sl: {
       site_title:    "Akcija za vse",
+      site_doctitle: "Akcija za vse – igre in stripi treh bratov",
       site_tagline:  "Igre in stripi, ki jih ustvarjamo bratje.",
       nav_home:      "Domov",
       nav_donate:    "Doniraj ♥",
@@ -56,6 +57,7 @@
     },
     en: {
       site_title:    "Action for everyone",
+      site_doctitle: "Action for everyone – games and comics by three brothers",
       site_tagline:  "Games and comics made by us brothers.",
       nav_home:      "Home",
       nav_donate:    "Donate ♥",
@@ -118,7 +120,12 @@
       el.innerHTML = t(el.getAttribute("data-i18n-html"));
     });
     const titleEl = document.querySelector("[data-i18n-doctitle]");
-    if (titleEl) document.title = t(titleEl.getAttribute("data-i18n-doctitle"));
+    if (titleEl) {
+      // igre: "Ime igre – igra – Akcija za vse" (brez sličic), da se strani v iskalniku ločijo
+      const k = titleEl.getAttribute("data-i18n-doctitle");
+      document.title = k.indexOf("site_") === 0 ? t(k)
+        : t(k).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}!?.]+$/gu, "") + " – " + t("type_game").toLowerCase() + " – " + t("site_title");
+    }
     listeners.forEach((fn) => fn(lang));
   }
 

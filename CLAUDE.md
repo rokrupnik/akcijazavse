@@ -19,12 +19,14 @@ Postopek obdelave:
 3. **Dodaj zgodbo** v [`js/config.js`](js/config.js):
    - vnos v `stories` (z `author`, `cover`, `title`, `blurb`, `comic` in/ali `game`)
    - vnos v `comics` (`pages` = seznam WebP strani)
-4. **Preveri** v predogledu (domača stran + strip bralnik).
-5. **Izbriši izvorni PDF iz `Input/`** — vhodne datoteke se ne hranijo in se ne commitajo.
+4. **Poženi `node tools/seo.js`** — osveži `sitemap.xml` ter naslov/opis/canonical v `<head>` strani (bere `js/config.js`).
+5. **Preveri** v predogledu (domača stran + strip bralnik).
+6. **Izbriši izvorni PDF iz `Input/`** — vhodne datoteke se ne hranijo in se ne commitajo.
 
 ## Pravila
 
 - **PDF-ji se NE commitajo** (`.gitignore`: `*.pdf`, `Input/`). Vhodne PDF po obdelavi izbriši.
 - Slike vedno kot **WebP**, organizirane po zgodbah v `assets/<id>/`.
+- Po vsaki novi zgodbi ali igri poženi `node tools/seo.js` (iskalniki: `sitemap.xml`, `robots.txt`, oznake v `<head>`). Novo igro naredi iz kopije obstoječe strani, da ima blok `seo:start … seo:end`.
 - Avtorji so `simon`, `jakob`, `andrej` (urejajo se v `js/config.js` pod `authors`).
 - Delaj na veji `main`; remote: `git@github.com:rokrupnik/akcijazavse.git`.
