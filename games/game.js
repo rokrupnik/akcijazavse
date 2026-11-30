@@ -53,6 +53,8 @@ const sfx = {
   kill()  { beep(180, 0.18, "triangle", 0.18, 520); },        // sovražnik počil
   hurt()  { beep(200, 0.30, "sawtooth", 0.22, 60); noiseBurst(0.15, 0.08); }, // au!
   orb()   { beep(620, 0.12, "sine", 0.18, 1000); },           // pobereš elektriko
+  batt()  { beep(440, 0.10, "triangle", 0.18, 880); },         // pobereš baterijo
+  ready() { seq([659, 784, 988, 1319], 0.07, "square", 0.16); }, // super moč je polna
   life()  { seq([523, 659, 784, 1047], 0.09, "triangle", 0.2); }, // +1 življenje
   super() { noiseBurst(0.4, 0.22); beep(1200, 0.4, "sawtooth", 0.18, 200); }, // nevihta
   boss()  { beep(110, 0.6, "sawtooth", 0.22, 55); },          // veliki hrček
@@ -76,20 +78,21 @@ let storyPage = 0;
 /* ---------- težavnost ----------
    spawnBase/spawnMin: večja števila = MANJ sovražnikov
    enemyShoot*: večja števila = manj streljanja
-   bossSpread: koliko blatnih krogel naenkrat (na vsako stran) */
+   bossSpread: koliko blatnih krogel naenkrat (na vsako stran)
+   bossShotSpeed: hitrost blatnih krogel; bossLead: koliko veliki hrček predvidi tvoj premik (0 = nič) */
 const DIFFICULTIES = [
   { key: "lahko",   name: "LAHKO",   desc: "5 življenj, sovražniki padejo z 1 strelom",
     hp: 5, spawnBase: 240, spawnMin: 175, enemyShootMin: 300, enemyShootRnd: 180,
     evilHp: 1, poisonHp: 1, poisonChance: 0.12, enemySpeed: 0.55,
-    bossHp: 30,  bossThreshold: 120, bossSpread: 1, bossShoot: 170 },
+    bossHp: 30,  bossThreshold: 120, bossSpread: 1, bossShoot: 170, bossShotSpeed: 3.8, bossLead: 0 },
   { key: "srednje", name: "SREDNJE", desc: "3 življenja, več akcije",
     hp: 3, spawnBase: 115, spawnMin: 65,  enemyShootMin: 130, enemyShootRnd: 100,
     evilHp: 2, poisonHp: 2, poisonChance: 0.35, enemySpeed: 0.95,
-    bossHp: 70,  bossThreshold: 200, bossSpread: 2, bossShoot: 90 },
+    bossHp: 70,  bossThreshold: 200, bossSpread: 2, bossShoot: 90,  bossShotSpeed: 4.6, bossLead: 0.5 },
   { key: "tezko",   name: "TEŽKO",   desc: "3 življenja, prava bitka!",
     hp: 3, spawnBase: 70,  spawnMin: 35,  enemyShootMin: 85,  enemyShootRnd: 70,
     evilHp: 3, poisonHp: 2, poisonChance: 0.5, enemySpeed: 1.3,
-    bossHp: 110, bossThreshold: 260, bossSpread: 2, bossShoot: 60 },
+    bossHp: 110, bossThreshold: 260, bossSpread: 2, bossShoot: 60,  bossShotSpeed: 5.4, bossLead: 0.8 },
 ];
 let diffIndex = 0;                 // privzeto = LAHKO
 let diff = DIFFICULTIES[diffIndex];
@@ -107,7 +110,8 @@ const GT = {
     selectTitle: "Izberi težavnost",
     selectHint: "Tipke ↑ ↓ in preslednica  •  ali tapni izbiro",
     storyNext: "(tapni / preslednica za naprej)",
-    hudFull: "SUPER MOČ POLNA — pritisni M!", hudElektrika: "Super moč",
+    hudFull: "SUPER MOČ POLNA — pritisni M!", hudElektrika: "Baterije za super moč:",
+    txtBatt: "+BATERIJA", txtReady: "SUPER MOČ POLNA!", txtOrb: "+ELEKTRIKA", txtLife: "+1 ŽIVLJENJE!", txtStorm: "NEVIHTA STREL!", txtBoss: "VELIKI HRČEK!",
     hudForLife: "Elektrika za življenje:", scoreLabel: "Točke: ",
     sndOn: "🔊 zvok: M", sndOff: "🔇 zvok: M",
     winTitle: "ZMAGA! 🎉",
@@ -134,7 +138,8 @@ const GT = {
     selectTitle: "Choose difficulty",
     selectHint: "Keys ↑ ↓ and space  •  or tap to choose",
     storyNext: "(tap / space to continue)",
-    hudFull: "SUPER POWER READY — press M!", hudElektrika: "Super power",
+    hudFull: "SUPER POWER READY — press M!", hudElektrika: "Batteries for super power:",
+    txtBatt: "+BATTERY", txtReady: "SUPER POWER READY!", txtOrb: "+ELECTRICITY", txtLife: "+1 LIFE!", txtStorm: "LIGHTNING STORM!", txtBoss: "THE BIG HAMSTER!",
     hudForLife: "Electricity for a life:", scoreLabel: "Score: ",
     sndOn: "🔊 sound: M", sndOff: "🔇 sound: M",
     winTitle: "VICTORY! 🎉",
@@ -164,8 +169,9 @@ const player = {
   hp: 3,
   maxHp: 3,
   cooldown: 0,
-  superCharge: 0,     // 0..100; super moč se postopno polni
-  maxSuper: 100,
+  superCharge: 0,     // pobrane baterije; super moč se NE polni sama
+  maxSuper: 5,        // toliko baterij napolni super moč
+  vy: 0,              // navpična hitrost v zadnjem koraku (veliki hrček z njo predvidi premik)
   invuln: 0,
   flap: 0,
 };
@@ -175,6 +181,7 @@ let bolts = [];       // igralčeve strele
 let enemies = [];     // zlobni hrčki
 let eProjectiles = [];// sovražnikovi izstrelki (blato, črna energija, strup)
 let orbs = [];        // elektrika za pobiranje
+let batts = [];       // baterije za pobiranje (5 = polna super moč)
 let particles = [];
 let floatTexts = [];
 
@@ -183,6 +190,7 @@ let orbCount = 0;            // pobrane elektrike; vsake 3 = +1 življenje
 const ORBS_PER_LIFE = 3;
 let spawnTimer = 0;
 let orbTimer = 0;
+let battTimer = 0;
 let bossSpawned = false;
 let boss = null;
 let frame = 0;
@@ -265,9 +273,9 @@ canvas.addEventListener("touchend", pointerUp);
 /* ---------- zagon ---------- */
 function startGame() {
   state = STATE.PLAY;
-  bolts = []; enemies = []; eProjectiles = []; orbs = []; particles = []; floatTexts = [];
-  score = 0; orbCount = 0; spawnTimer = 0; orbTimer = 0; bossSpawned = false; boss = null; shake = 0;
-  player.x = 110; player.y = H / 2; player.maxHp = diff.hp; player.hp = diff.hp; player.superCharge = 0;
+  bolts = []; enemies = []; eProjectiles = []; orbs = []; batts = []; particles = []; floatTexts = [];
+  score = 0; orbCount = 0; spawnTimer = 0; orbTimer = 0; battTimer = 150; bossSpawned = false; boss = null; shake = 0;
+  player.x = 110; player.y = H / 2; player.maxHp = diff.hp; player.hp = diff.hp; player.superCharge = 0; player.vy = 0;
   player.cooldown = 0; player.invuln = 60;
   endScreen = null;
 }
@@ -294,7 +302,7 @@ function trySuper() {
   if (boss) { boss.hp -= 14; addParticles(boss.x, boss.y, "#ffe14d", 30); }
   eProjectiles = [];
   enemies = enemies.filter((en) => { if (en.hp <= 0) { onEnemyKilled(en); return false; } return true; });
-  floatTexts.push({ x: W / 2, y: H / 2, t: 60, text: "NEVIHTA STREL!", c: "#0a6cc2", size: 40 });
+  floatTexts.push({ x: W / 2, y: H / 2, t: 60, text: G.txtStorm, c: "#0a6cc2", size: 40 });
   for (let i = 0; i < 60; i++) addParticles(Math.random() * W, Math.random() * H, "#ffe14d", 1);
 }
 
@@ -322,7 +330,7 @@ function spawnBoss() {
     vx: -1.0, entering: true,
     shoot: 60, swing: 0, wobble: 0,
   };
-  floatTexts.push({ x: W / 2, y: 90, t: 120, text: "VELIKI HRČEK!", c: "#7a2e8a", size: 38 });
+  floatTexts.push({ x: W / 2, y: 90, t: 120, text: G.txtBoss, c: "#7a2e8a", size: 38 });
   sfx.boss();
 }
 
@@ -338,15 +346,15 @@ function enemyFire(en) {
 }
 
 function bossFire() {
-  // blato in blatne krogle iz ušes, v pahljači
+  // blato in blatne krogle iz ušes, v pahljači — srednja krogla leti naravnost proti igralcu
+  const sx = boss.x - 20, sy = boss.y - 30, sp = diff.bossShotSpeed;
+  // na težjih stopnjah predvidi, kam se igralec premika
+  const travel = Math.hypot(player.x - sx, player.y - sy) / sp;
+  const ty = Math.max(player.r + 6, Math.min(H - player.r - 6, player.y + player.vy * travel * diff.bossLead));
+  const aim = Math.atan2(ty - sy, player.x - sx);
   for (let i = -diff.bossSpread; i <= diff.bossSpread; i++) {
-    const ang = Math.PI + i * 0.28;
-    const sp = 3.5;
-    eProjectiles.push({
-      x: boss.x - 20, y: boss.y - 30,
-      vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp + i * 0.3,
-      kind: "blato", r: 13,
-    });
+    const ang = aim + i * 0.26;
+    eProjectiles.push({ x: sx, y: sy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, kind: "blato", r: 13 });
   }
 }
 
@@ -361,8 +369,10 @@ function onEnemyKilled(en) {
   score += en.type === "poison" ? 15 : 10;
   addParticles(en.x, en.y, "#bbb", 12);
   sfx.kill();
-  player.superCharge = Math.min(player.maxSuper, player.superCharge + 8);  // super se polni z uničevanjem
-  if (Math.random() < 0.35) orbs.push({ x: en.x, y: en.y, vx: -1, r: 12, t: 0 });
+  // premagani hrček včasih spusti elektriko ali baterijo
+  const drop = Math.random();
+  if (drop < 0.35) orbs.push({ x: en.x, y: en.y, vx: -1, r: 12, t: 0 });
+  else if (drop < 0.55) batts.push({ x: en.x, y: en.y, vx: -1, r: 13, t: 0 });
 }
 
 function hurtPlayer(dmg) {
@@ -388,17 +398,16 @@ function update() {
   player.flap += 0.3;
 
   /* premik igralca */
+  const prevY = player.y;
   if (keys["arrowup"] || keys["w"]) player.y -= player.speed;
   if (keys["arrowdown"] || keys["s"]) player.y += player.speed;
   const joy = window.azvJoystick;
   if (joy && joy.active) player.y += joy.y * player.speed;
   player.y = Math.max(player.r + 6, Math.min(H - player.r - 6, player.y));
+  player.vy = player.y - prevY;
 
   /* streljanje s tipko */
   if (keys[" "]) shoot();
-
-  /* super moč se počasi polni, hitreje pa z uničevanjem sovražnikov */
-  player.superCharge = Math.min(player.maxSuper, player.superCharge + 0.12);
 
   /* spawn */
   spawnTimer--;
@@ -410,6 +419,12 @@ function update() {
   if (orbTimer <= 0) {
     orbs.push({ x: W + 20, y: 60 + Math.random() * (H - 120), vx: -2, r: 12, t: 0 });
     orbTimer = 220 + Math.random() * 160;
+  }
+  // baterije priletijo z desne (med bojem z velikim hrčkom malo pogosteje, ker ni več malih hrčkov)
+  battTimer--;
+  if (battTimer <= 0) {
+    batts.push({ x: W + 20, y: 60 + Math.random() * (H - 120), vx: -2, r: 13, t: Math.random() * 6 });
+    battTimer = boss ? 190 + Math.random() * 130 : 250 + Math.random() * 170;
   }
   // boss po dovolj točkah
   if (!bossSpawned && score >= diff.bossThreshold) spawnBoss();
@@ -449,6 +464,8 @@ function update() {
   /* elektrika za pobiranje */
   orbs.forEach((o) => { o.x += o.vx; o.t += 0.1; o.y += Math.sin(o.t) * 0.5; });
   orbs = orbs.filter((o) => o.x > -30);
+  batts.forEach((o) => { o.x += o.vx; o.t += 0.1; o.y += Math.sin(o.t) * 0.5; });
+  batts = batts.filter((o) => o.x > -30);
 
   /* delci */
   particles.forEach((p) => { p.x += p.vx; p.y += p.vy; p.vx *= 0.92; p.vy *= 0.92; p.life--; });
@@ -505,17 +522,37 @@ function update() {
         if (player.hp < player.maxHp) {
           player.hp++;
           sfx.life();
-          floatTexts.push({ x: player.x, y: player.y - 40, t: 70, text: "+1 ŽIVLJENJE!", c: "#e23b3b", size: 22 });
+          floatTexts.push({ x: player.x, y: player.y - 40, t: 70, text: G.txtLife, c: "#e23b3b", size: 22 });
           addParticles(player.x, player.y, "#e23b3b", 18);
         } else {
-          floatTexts.push({ x: o.x, y: o.y, t: 40, text: "+ELEKTRIKA", c: "#0a6cc2", size: 16 });
+          floatTexts.push({ x: o.x, y: o.y, t: 40, text: G.txtOrb, c: "#0a6cc2", size: 16 });
         }
       } else {
-        floatTexts.push({ x: o.x, y: o.y, t: 40, text: "+ELEKTRIKA", c: "#0a6cc2", size: 16 });
+        floatTexts.push({ x: o.x, y: o.y, t: 40, text: G.txtOrb, c: "#0a6cc2", size: 16 });
       }
     }
   });
   orbs = orbs.filter((o) => !o.dead);
+
+  // baterija vs igralec: 5 baterij napolni super moč
+  batts.forEach((o) => {
+    if (dist2(o.x, o.y, player.x, player.y) < (o.r + player.r) ** 2) {
+      o.dead = true;
+      addParticles(o.x, o.y, "#5fd35f", 10);
+      if (player.superCharge < player.maxSuper) {
+        player.superCharge++;
+        if (player.superCharge >= player.maxSuper) {
+          sfx.ready();
+          floatTexts.push({ x: player.x + 60, y: player.y - 40, t: 80, text: G.txtReady, c: "#c98a00", size: 22 });
+          addParticles(player.x, player.y, "#ffd400", 18);
+        } else {
+          sfx.batt();
+          floatTexts.push({ x: o.x, y: o.y, t: 40, text: G.txtBatt, c: "#2e8b2e", size: 16 });
+        }
+      } else sfx.batt();
+    }
+  });
+  batts = batts.filter((o) => !o.dead);
 
   // boss premagan
   if (boss && boss.hp <= 0) {
@@ -717,6 +754,30 @@ function drawOrb(o) {
   ctx.restore();
 }
 
+/* baterija (5 pobranih = polna super moč); s = velikost, on = polna/prazna (za HUD) */
+function batteryShape(s, on) {
+  ctx.lineJoin = "round";
+  ctx.fillStyle = "#2b2b2b"; ctx.fillRect(-s * 0.22, -s * 0.78, s * 0.44, s * 0.2);          // kapica
+  ctx.fillStyle = on ? "#5fd35f" : "rgba(0,0,0,0.12)"; ctx.strokeStyle = "#2b2b2b"; ctx.lineWidth = Math.max(1.5, s * 0.14);
+  ctx.beginPath(); ctx.rect(-s * 0.5, -s * 0.62, s, s * 1.4); ctx.fill(); ctx.stroke();
+  if (on) {                                                                                 // strelica
+    ctx.fillStyle = "#fff8c9";
+    ctx.beginPath();
+    ctx.moveTo(s * 0.12, -s * 0.42); ctx.lineTo(-s * 0.3, s * 0.14); ctx.lineTo(-s * 0.02, s * 0.14);
+    ctx.lineTo(-s * 0.14, s * 0.6); ctx.lineTo(s * 0.3, 0); ctx.lineTo(s * 0.02, 0); ctx.closePath(); ctx.fill();
+  }
+}
+function drawBatt(o) {
+  ctx.save();
+  ctx.translate(o.x, o.y);
+  ctx.strokeStyle = `rgba(70,190,90,${0.55 + 0.3 * Math.sin(frame * 0.2)})`;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, o.r + 7, 0, Math.PI * 2); ctx.stroke();
+  ctx.rotate(Math.sin(o.t) * 0.15);
+  batteryShape(15, true);
+  ctx.restore();
+}
+
 function drawHUD() {
   // srca
   for (let i = 0; i < player.maxHp; i++) {
@@ -730,17 +791,26 @@ function drawHUD() {
     ctx.bezierCurveTo(hx + 10, hy - 2, hx, hy, hx, hy + 6);
     ctx.fill();
   }
-  // lestvica super moči (se polni) — pod srci, da se ne prekrivata
-  const bx = 20, by = 68, bw = 180, bh = 14;
-  ctx.fillStyle = "rgba(0,0,0,0.1)"; ctx.fillRect(bx, by, bw, bh);
-  const frac = player.superCharge / player.maxSuper;
-  ctx.fillStyle = frac >= 1 ? "#ffd400" : "#ff9b3b";
-  ctx.fillRect(bx, by, bw * frac, bh);
-  ctx.strokeStyle = "#2b2b2b"; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
-  ctx.fillStyle = "#2b2b2b"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "left";
-  ctx.fillText(frac >= 1 ? G.hudFull : G.hudElektrika, bx, by - 4);
+  // super moč: pobrane baterije (pod srci, da se ne prekrivata) — sama od sebe se ne polni
+  const bx = 20, by = 72;
+  const full = player.superCharge >= player.maxSuper;
+  ctx.textAlign = "left"; ctx.font = "bold 14px sans-serif";
+  if (full) {
+    ctx.fillStyle = Math.floor(frame / 18) % 2 ? "#c98a00" : "#1a1a1a";
+    ctx.fillText(G.hudFull, bx, by);
+  } else {
+    ctx.fillStyle = "#1a1a1a";
+    ctx.fillText(G.hudElektrika, bx, by);
+    const x0 = bx + ctx.measureText(G.hudElektrika).width + 16;
+    for (let i = 0; i < player.maxSuper; i++) {
+      ctx.save(); ctx.translate(x0 + i * 19, by - 6); batteryShape(10, i < player.superCharge); ctx.restore();
+    }
+    ctx.fillStyle = "#c98a00"; ctx.font = "16px sans-serif";
+    ctx.fillText("→ 💥", x0 + player.maxSuper * 19 - 4, by);
+  }
   // napredek elektrik do +1 življenja
-  const ly = by + bh + 16;
+  ctx.font = "bold 14px sans-serif";
+  const ly = by + 26;
   ctx.font = "bold 14px sans-serif"; ctx.fillStyle = "#1a1a1a";
   ctx.fillText(G.hudForLife, bx, ly);
   for (let i = 0; i < ORBS_PER_LIFE; i++) {
@@ -884,6 +954,7 @@ function render() {
   clear();
 
   orbs.forEach(drawOrb);
+  batts.forEach(drawBatt);
   enemies.forEach(drawEvil);
   if (boss) drawBoss(boss);
   eProjectiles.forEach(drawEProjectile);
