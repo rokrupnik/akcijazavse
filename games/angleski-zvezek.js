@@ -48,6 +48,11 @@
       close: "Zapri", stars: "zvezdic", days: "dni zapored",
       who: "Kdo igra?", howto: "📖 Navodila", slotsSub: "Vsak igralec ima svoj napredek, shranjen na tej napravi.", newPlayer: "Nov igralec", slotFree: "Prosto mesto", play: "Igraj ▶",
       player: "Igralec", nameQ: "Kako ti je ime?", pickAv: "Izberi svojo žival:", start: "Začni ▶", delQ: "Res izbrišem tega igralca in ves njegov napredek?", switchP: "Zamenjaj igralca",
+      expBtn: "Prenesi ali deli napredek", expT: "Prenesi napredek", expShare: "📤 Deli (e-pošta, sporočilo …)", expSave: "💾 Shrani na to napravo",
+      expNote: "Dobiš datoteko <b>{f}</b> z napredkom tega igralca. Na drugi napravi odpri Angleški zvezek, pri prostem mestu tapni <b>Uvozi napredek</b> in izberi to datoteko. Napredek na tej napravi ostane.",
+      expSaved: "✓ Datoteka je shranjena med prenose.", expShared: "✓ Deljeno.", imp: "📥 Uvozi napredek", impOk: "✓ Napredek je uvožen:",
+      impBad: "Te datoteke ne znam prebrati. Izberi datoteko, ki je bila shranjena iz Angleškega zvezka.",
+      fileHead: "Angleški zvezek (akcijazavse.si) – napredek igralca:", fileHow: "Uvoz: odpri igro na www.akcijazavse.si, pri prostem mestu tapni »Uvozi napredek« in izberi to datoteko.",
     },
     en: {
       app: "English Notebook", level: "Unit", ideaBy: "Idea: Simon",
@@ -75,6 +80,11 @@
       close: "Close", stars: "stars", days: "days in a row",
       who: "Who's playing?", howto: "📖 How to play", slotsSub: "Each player has their own progress, saved on this device.", newPlayer: "New player", slotFree: "Free slot", play: "Play ▶",
       player: "Player", nameQ: "What's your name?", pickAv: "Pick your animal:", start: "Start ▶", delQ: "Really delete this player and all their progress?", switchP: "Switch player",
+      expBtn: "Download or share progress", expT: "Transfer progress", expShare: "📤 Share (e-mail, message …)", expSave: "💾 Save to this device",
+      expNote: "You get the file <b>{f}</b> with this player's progress. On the other device open the English notebook, tap <b>Import progress</b> on a free slot and pick this file. The progress on this device stays.",
+      expSaved: "✓ The file is saved in your downloads.", expShared: "✓ Shared.", imp: "📥 Import progress", impOk: "✓ Progress imported:",
+      impBad: "I cannot read this file. Pick a file that was saved from the English notebook.",
+      fileHead: "English notebook (akcijazavse.si) – progress of player:", fileHow: "Import: open the game at www.akcijazavse.si, tap \"Import progress\" on a free slot and pick this file.",
     },
   }[UI];
 
@@ -645,6 +655,99 @@
       });
   }
 
+  /* ---------------- prenos napredka na drugo napravo (izvoz / uvoz) ---------------- */
+  // Napredek enega igralca gre v majhno besedilno datoteko: dve vrstici razlage in JSON.
+  // Končnica je .txt, ker Android pri deljenju (Web Share) ne dovoli datotek .json.
+  const XAPP = "azv-angleski-zvezek";
+  function exportFile(st, i) {
+    const slug = (st.name || S.player + " " + (i + 1)).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "igralec";
+    const body = S.fileHead + " " + slotName(st, i) + "\n" + S.fileHow + "\n\n" +
+      JSON.stringify({ app: XAPP, v: book.v, at: dayStr(new Date()), player: st }) + "\n";
+    return new File([body], "angleski-zvezek-" + slug + ".txt", { type: "text/plain" });
+  }
+  // Uvožena datoteka je tuj vnos: prevzamemo samo znana polja in veljavne vrednosti.
+  function cleanPlayer(o) {
+    if (!o || typeof o !== "object" || !o.tasks || typeof o.tasks !== "object") return null;
+    const int = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(+v) || 0));
+    const day = (d) => (typeof d === "string" && /^\d{4}-\d{1,2}-\d{1,2}$/.test(d) ? d : "");
+    const has = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
+    const st = fresh(typeof o.name === "string" ? o.name.replace(/\s+/g, " ").trim().slice(0, 12) : "", AVATARS.indexOf(o.av) >= 0 ? o.av : AVATARS[0]);
+    const badgeIds = ACH.map((a) => a.id);
+    LEVELS.forEach((L) => {
+      badgeIds.push(L.id + ":silver", L.id + ":gold");
+      L.chapters.forEach((ch) => taskTypes(ch).forEach((t) => {
+        const id = ch.id + "." + t, r = has(o.tasks, id) ? o.tasks[id] : null, s = r ? int(r.s, 0, GOLD) : 0;
+        if (s > 0) st.tasks[id] = { s, n: int(r.n, 1, 99999) };
+      }));
+    });
+    const bd = o.badges && typeof o.badges === "object" ? o.badges : {};
+    badgeIds.forEach((k) => { if (has(bd, k) && bd[k]) st.badges[k] = day(bd[k]) || dayStr(new Date()); });
+    if (o.streak && typeof o.streak === "object") st.streak = { d: day(o.streak.d), c: int(o.streak.c, 0, 99999) };
+    st.spoken = int(o.spoken, 0, 9999999);
+    if (o.opts && typeof o.opts === "object") st.opts = { parent: !!o.opts.parent, slow: !!o.opts.slow };
+    st.level = int(o.level, 0, LEVELS.length - 1);
+    return st;
+  }
+  function parseExport(txt) {
+    try {
+      const a = txt.indexOf('{"app":"' + XAPP + '"'), b = txt.lastIndexOf("}");
+      return a < 0 || b < a ? null : cleanPlayer(JSON.parse(txt.slice(a, b + 1)).player);
+    } catch (e) { return null; }
+  }
+  function pickImport(i) {
+    const old = document.getElementById("az-imp-file");
+    if (old) old.remove();
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.id = "az-imp-file"; inp.accept = ".txt,.json,text/plain,application/json";
+    inp.style.cssText = "position:fixed;left:-999px;top:0;opacity:0";   // iPhone odpre izbirnik samo, če je polje v dokumentu
+    document.body.appendChild(inp);
+    inp.addEventListener("change", () => {
+      const f = inp.files && inp.files[0];
+      inp.remove();
+      if (!f) return;
+      const done = (txt) => {
+        const st = f.size > 500000 ? null : parseExport(String(txt || ""));
+        if (!st || book.slots[i]) return showSlots(S.impBad, true);
+        book.slots[i] = st; save();
+        showSlots(S.impOk + " " + st.av + " " + slotName(st, i));
+      };
+      const r = new FileReader();
+      r.onload = () => done(r.result); r.onerror = () => done("");
+      r.readAsText(f);
+    });
+    inp.click();
+  }
+  function showExport(st, i, back) {
+    stopAll();
+    const file = exportFile(st, i), mine = state;
+    let canShare = false;
+    try { canShare = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) {}
+    state = st;   // začasno, da preštejemo zvezdice in značke tega igralca
+    const stats = "⭐ " + totals().stars + " · 🏅 " + badgeCount() + " · 🔥 " + liveStreak();
+    state = mine;
+    const say = (m) => { const el = root.querySelector(".az-exp-msg"); if (el) el.textContent = m; };
+    const download = () => {
+      const url = URL.createObjectURL(file), a = document.createElement("a");
+      a.href = url; a.download = file.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      say(S.expSaved);
+    };
+    screen("az-export",
+      '<div class="az-chead"><button class="az-back" data-a="back" aria-label="back">‹</button><div class="az-chead-t"><div class="az-cat">' + S.app + "</div><h2>" + S.expT + "</h2></div></div>" +
+      '<div class="az-new az-exp"><div class="az-exp-who"><span class="az-slot-av">' + st.av + "</span><b>" + esc(slotName(st, i)) + "</b><small>" + stats + "</small></div>" +
+      (canShare ? '<button class="az-btn" data-a="share">' + S.expShare + "</button>" : "") +
+      '<button class="az-btn' + (canShare ? " ghost" : "") + '" data-a="save">' + S.expSave + "</button>" +
+      '<p class="az-exp-msg" role="status"></p><p class="az-note">' + S.expNote.replace("{f}", esc(file.name)) + "</p></div>",
+      (e) => {
+        const a = act(e, "data-a");
+        if (a === "back") back();
+        else if (a === "save") download();
+        // preklican izbor (AbortError) ni napaka; pri vsaki drugi napaki datoteko vsaj shranimo
+        else if (a === "share") navigator.share({ files: [file], title: S.app }).then(() => say(S.expShared), (err) => { if (!err || err.name !== "AbortError") download(); });
+      });
+  }
+
   /* ---------------- igralci (shranjevalni sloti) ---------------- */
   // navodila (ista kot pod okvirjem igre) — na začetnem zaslonu, da se vidijo tudi v celozaslonskem načinu
   function howto() {
@@ -652,26 +755,31 @@
     if (!txt || txt === "az_hint") return "";
     return '<div class="az-howto"><h3>' + S.howto + "</h3>" + txt.split(/<br\s*\/?>/).map((l) => "<p>" + l + "</p>").join("") + "</div>";
   }
-  function showSlots() {
+  function showSlots(msg, bad) {
     stopAll();
     const mine = state;
     let h = "";
     book.slots.forEach((st, i) => {
       if (!st) {
-        h += '<button class="az-slot empty" data-new="' + i + '"><span class="az-slot-av">＋</span><b>' + S.newPlayer + "</b><small>" + S.slotFree + "</small></button>";
+        h += '<div class="az-slot empty"><button class="az-slot-new" data-new="' + i + '"><span class="az-slot-av">＋</span><b>' + S.newPlayer + "</b><small>" + S.slotFree + "</small></button>" +
+          '<button class="az-slot-imp" data-imp="' + i + '">' + S.imp + "</button></div>";
         return;
       }
       state = st;   // začasno, da preštejemo zvezdice in značke tega igralca
       h += '<div class="az-slot"><button class="az-slot-main" data-slot="' + i + '"><span class="az-slot-av">' + st.av + "</span><b>" + esc(slotName(st, i)) + "</b>" +
         "<small>⭐ " + totals().stars + " · 🏅 " + badgeCount() + " · 🔥 " + liveStreak() + '</small><span class="az-btn">' + S.play + "</span></button>" +
+        '<button class="az-slot-exp" data-exp="' + i + '" aria-label="' + S.expBtn + '" title="' + S.expBtn + '">📤</button>' +
         '<button class="az-slot-del" data-del="' + i + '" aria-label="delete">🗑</button></div>';
     });
     state = mine;
     screen("az-slots",
-      '<div class="az-slots-head">' + fsX + "<h2>" + S.who + '</h2><div class="az-cat">' + S.slotsSub + '</div></div><div class="az-slots-row">' + h + "</div>" + howto() + '<div class="az-idea">' + S.ideaBy + "</div>",
+      '<div class="az-slots-head">' + fsX + "<h2>" + S.who + '</h2><div class="az-cat">' + S.slotsSub + "</div></div>" +
+      (msg ? '<div class="az-msg' + (bad ? " bad" : "") + '" role="status">' + esc(msg) + "</div>" : "") + '<div class="az-slots-row">' + h + "</div>" + howto() + '<div class="az-idea">' + S.ideaBy + "</div>",
       (e) => {
-        const sl = act(e, "data-slot"), nw = act(e, "data-new"), del = act(e, "data-del");
-        if (del != null) { if (window.confirm(S.delQ)) { if (book.slots[+del] === state) state = fresh(); book.slots[+del] = null; save(); showSlots(); } }
+        const sl = act(e, "data-slot"), nw = act(e, "data-new"), del = act(e, "data-del"), ex = act(e, "data-exp"), im = act(e, "data-imp");
+        if (ex != null) showExport(book.slots[+ex], +ex, showSlots.bind(null, "", false));
+        else if (im != null) pickImport(+im);
+        else if (del != null) { if (window.confirm(S.delQ)) { if (book.slots[+del] === state) state = fresh(); book.slots[+del] = null; save(); showSlots(); } }
         else if (sl != null) { state = book.slots[+sl]; showPath(); }
         else if (nw != null) showNewSlot(+nw);
       });
@@ -988,11 +1096,12 @@
     screen("az-settings",
       '<div class="az-chead"><button class="az-back" data-a="back" aria-label="back">‹</button><div class="az-chead-t"><div class="az-cat">' + S.app + "</div><h2>⚙️ " + S.settings + "</h2></div></div>" +
       '<div class="az-set">' + row("parent", S.optParent, !SR) + row("slow", S.optSlow) +
-      '<p class="az-note">' + (SR ? S.srYes : S.srNo) + '</p><button class="az-btn ghost danger" data-a="reset">' + S.reset + "</button></div>",
+      '<p class="az-note">' + (SR ? S.srYes : S.srNo) + '</p><button class="az-btn ghost" data-a="export">📤 ' + S.expBtn + '</button><button class="az-btn ghost danger" data-a="reset">' + S.reset + "</button></div>",
       (e) => {
         const a = act(e, "data-a"), o = e.target.getAttribute && e.target.getAttribute("data-opt");
         if (o) { state.opts[o] = e.target.checked; save(); }
         else if (a === "back") showPath();
+        else if (a === "export") showExport(state, Math.max(0, book.slots.indexOf(state)), showSettings);
         else if (a === "reset" && window.confirm(S.resetQ)) { state.tasks = {}; state.badges = {}; state.spoken = 0; state.streak = { d: "", c: 0 }; save(); showPath(); }
       });
   }
