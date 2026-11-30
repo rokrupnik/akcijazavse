@@ -183,6 +183,17 @@ const SITE = {
       },
       game: "games/angleski-zvezek.html",
     },
+    {
+      id: "postevanka",
+      author: "simon",
+      cover: "assets/postevanka/cover.webp",
+      title: { sl: "Poštevanka", en: "Times Tables" },
+      blurb: {
+        sl: "Vadi poštevanko kot v šolskem delovnem zvezku: množenje, neznani faktor in deljenje, od poštevanke števila 2 do cele poštevanke. Pri vsakem računu teče odštevalnik — hitrejši kot si, več zvezdic dobiš, za zlate pa moraš biti res hiter! Trije igralci, vsak s svojim napredkom in značkami.",
+        en: "Practise the times tables like in the school workbook: multiplication, missing factor and division, from the 2 times table to all of them. A countdown runs for every sum — the faster you are, the more stars you get, and for gold you have to be really quick! Three players, each with their own progress and badges.",
+      },
+      game: "games/postevanka.html",
+    },
   ],
 
   /* ---- STRIPI ZA BRALNIK ---- (strip.html?story=ID) */
