@@ -194,6 +194,17 @@ const SITE = {
       },
       game: "games/postevanka.html",
     },
+    {
+      id: "nemski-zvezek",
+      author: "jakob",
+      cover: "assets/nemski-zvezek/cover.webp",
+      title: { sl: "Nemški zvezek", en: "German Notebook" },
+      blurb: {
+        sl: "Učenje nemščine z govorjenjem! Preproste besede kot iz stripa — pes, mačka, policist, junak, mesto — in kratke povedi za vsak dan. Poslušaj, kako se reče, povej v mikrofon, ugani der, die ali das in zbiraj zvezdice. Za vsak opravljen sklop dobiš značko!",
+        en: "Learn German by speaking! Simple words straight out of a comic — dog, cat, policeman, hero, town — and short everyday phrases. Listen to how it is said, say it into the microphone, guess der, die or das and collect stars. Earn a badge for every finished unit!",
+      },
+      game: "games/nemski-zvezek.html",
+    },
   ],
 
   /* ---- STRIPI ZA BRALNIK ---- (strip.html?story=ID) */
