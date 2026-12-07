@@ -6,13 +6,13 @@
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
   <title data-i18n-doctitle="az_title">Angleški zvezek – igra – Akcija za vse</title>
   <!-- seo:start (ustvari tools/seo.js) -->
-  <meta name="description" content="Učenje angleščine z govorjenjem! Besede in povedi so iz Simonovega šolskega zvezka: pozdravi, barve, številke, šolske stvari in še več. Poslušaj, kako se reče, povej v mikrofon in zbiraj zvezdice — sive za delno, zlate za vse pravilno. Za vsak opravljen sklop dobiš značko!" />
+  <meta name="description" content="Učenje angleščine z govorjenjem! Besede in povedi so iz Simonovega šolskega zvezka: pozdravi, barve, številke, šolske stvari in še več. Poslušaj, kako se reče, povej v mikrofon, odgovarjaj na vprašanja s celo povedjo in zbiraj zvezdice — sive za delno, zlate za vse pravilno. Za vsak opravljen sklop dobiš značko!" />
   <link rel="canonical" href="https://www.akcijazavse.si/games/angleski-zvezek.html" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Akcija za vse" />
   <meta property="og:url" content="https://www.akcijazavse.si/games/angleski-zvezek.html" />
   <meta property="og:title" content="Angleški zvezek – igra – Akcija za vse" />
-  <meta property="og:description" content="Učenje angleščine z govorjenjem! Besede in povedi so iz Simonovega šolskega zvezka: pozdravi, barve, številke, šolske stvari in še več. Poslušaj, kako se reče, povej v mikrofon in zbiraj zvezdice — sive za delno, zlate za vse pravilno. Za vsak opravljen sklop dobiš značko!" />
+  <meta property="og:description" content="Učenje angleščine z govorjenjem! Besede in povedi so iz Simonovega šolskega zvezka: pozdravi, barve, številke, šolske stvari in še več. Poslušaj, kako se reče, povej v mikrofon, odgovarjaj na vprašanja s celo povedjo in zbiraj zvezdice — sive za delno, zlate za vse pravilno. Za vsak opravljen sklop dobiš značko!" />
   <meta property="og:image" content="https://www.akcijazavse.si/assets/og.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -105,7 +105,7 @@
     .az-medal-wrap { flex: 0 0 auto; width: 170px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; scroll-snap-align: start; }
     .az-medal-cap { font-size: 13px; line-height: 1.25; opacity: .85; }
     .az-medal.gold, .az-medal.silver { filter: drop-shadow(0 4px 0 rgba(0,0,0,.3)); }
-    .az-levels { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 4px 12px 8px; font-weight: 700; font-size: 18px; }
+    .az-levels { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 4px 12px 8px; font-weight: 700; font-size: 18px; }
     .az-lv { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; background: rgba(255,255,255,.14); font-weight: 700; font-size: 17px; }
     .az-lv.silver { background: #c3ccd6; color: #2b2b2b !important; } .az-lv.gold { background: #f5b301; color: #3a2b00 !important; }
     .az-lv.cur { border-color: #7df0b4; box-shadow: 0 0 0 3px rgba(125,240,180,.25); }
@@ -231,6 +231,14 @@
     .az-preps { display: flex; gap: 10px; width: 100%; max-width: 520px; }
     #az-app .az-prepbtn { flex: 1; background: #fffdf5; color: #1a1a1a; border: 3px solid #1a1a1a; border-radius: 14px; padding: 14px 6px; font-size: clamp(22px, 6vw, 32px); font-weight: 700; box-shadow: 3px 4px 0 rgba(0,0,0,.3); }
     #az-app .az-prepbtn.ok { background: #b9f5d3; border-color: #0c8f5a; } #az-app .az-prepbtn.no { background: #ffd1d1; opacity: .6; animation: az-shake .3s; }
+    /* vprašanje → odgovor: vrstica z vprašanjem (skrita, dokler se samo sliši) in trije odgovori */
+    .az-qline { font-size: clamp(20px, 5.4vw, 30px); font-weight: 700; line-height: 1.2; color: #ffe9a8; }
+    .az-qline small { display: block; font-size: .68em; font-weight: 400; color: #d7f5e6; } .az-qline.hid #az-qt { opacity: .5; letter-spacing: 4px; }
+    .az-ex.pk { gap: 8px; } .az-ex.pk .az-pic { --p: min(40vw, 18vh, 130px); border-radius: 20px; }
+    .az-picks { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 520px; }
+    #az-app .az-pickbtn { background: #fffdf5; color: #1a1a1a; border: 3px solid #1a1a1a; border-radius: 14px; padding: 10px 8px; font-size: clamp(19px, 5.2vw, 26px); font-weight: 700; line-height: 1.2; box-shadow: 3px 4px 0 rgba(0,0,0,.3); }
+    #az-app .az-pickbtn.ok { background: #b9f5d3; border-color: #0c8f5a; } #az-app .az-pickbtn.no { background: #ffd1d1; opacity: .6; animation: az-shake .3s; }
+    #az-app .az-preps.w .az-prepbtn { font-size: clamp(17px, 4.6vw, 28px); white-space: nowrap; padding: 14px 2px; }
   </style>
 </head>
 <body>

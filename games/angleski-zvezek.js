@@ -24,16 +24,18 @@
   const S = {
     sl: {
       app: "Angleški zvezek", level: "Sklop", ideaBy: "Ideja: Simon",
-      tLearn: "SPOZNAJ", tQuiz: "POSLUŠAJ", tPrep: "KJE?", tRepeat: "PONOVI", tSay: "POVEJ",
-      nLearn: "Spoznaj besede", nQuiz: "Poslušaj in izberi", nPrep: "in, on ali under?", nRepeat: "Ponovi na glas", nSay: "Povej po angleško",
+      tLearn: "SPOZNAJ", tQuiz: "POSLUŠAJ", tPrep: "KJE?", tGap: "VSTAVI", tPick: "VPRAŠANJE", tAnswer: "ODGOVORI", tRepeat: "PONOVI", tSay: "POVEJ",
+      nLearn: "Spoznaj besede", nQuiz: "Poslušaj in izberi", or: "ali", nPick: "Poslušaj in izberi odgovor", nAnswer: "Odgovori na glas", nRepeat: "Ponovi na glas", nSay: "Povej po angleško",
       dLearn: "Oglej si sličice in poslušaj, kako se reče po angleško.",
       dQuiz: "Slišiš angleško — tapni pravo sličico.",
-      dPrep: "Poglej sličico in vstavi pravo besedico: in, on ali under.",
+      dPrep: "Poglej sličico in vstavi pravo besedico.",
+      dPick: "Slišiš vprašanje (brez besedila) — poglej sličico in izberi pravi odgovor.",
+      dAnswer: "Slišiš vprašanje — poglej sličico in odgovori v mikrofon s celo povedjo.",
       dRepeat: "Poslušaj in ponovi v mikrofon. Za zlate zvezdice imaš lahko največ en spodrsljaj.",
       dSay: "Vidiš slovensko — povej po angleško. Brez pomoči!",
       mixName: "Veliki izziv", mixDesc: "Vse iz tega sklopa, pomešano.",
       next: "Naprej ›", prev: "‹", done: "Konec ✓", again: "↻ Še enkrat", nextTask: "Naslednja naloga ›", toChapter: "Nazaj na poglavje", toPath: "Na pot",
-      whatHear: "Kaj slišiš?", prepQ: "Katera besedica manjka?", tapMic: "Tapni mikrofon in povej na glas.", listening: "Poslušam … povej zdaj!",
+      whatHear: "Kaj slišiš?", prepQ: "Katera besedica manjka?", pickQ: "Kateri odgovor je pravi?", ansTap: "Poslušaj vprašanje, tapni mikrofon in odgovori s celo povedjo.", showQ: "Pokaži vprašanje", tapMic: "Tapni mikrofon in povej na glas.", listening: "Poslušam … povej zdaj!",
       heard: "Slišal sem:", tryAgain: "Poskusi še enkrat.", almost: "Skoraj! Poskusi še enkrat.", noHear: "Nisem te slišal. Tapni mikrofon in povej glasneje.",
       netErr: "Prepoznavanje govora potrebuje internet. Poskusi znova.", bravo: ["Bravo!", "Odlično!", "Super!", "Tako je!", "Prav!"],
       answer: "Pravilno se reče:", skip: "Preskoči ⏭", hint: "💡 Namig", sayName: "(povej še svoje ime)",
@@ -57,16 +59,18 @@
     },
     en: {
       app: "English Notebook", level: "Unit", ideaBy: "Idea: Simon",
-      tLearn: "LEARN", tQuiz: "LISTEN", tPrep: "WHERE?", tRepeat: "REPEAT", tSay: "SAY",
-      nLearn: "Meet the words", nQuiz: "Listen and pick", nPrep: "in, on or under?", nRepeat: "Repeat out loud", nSay: "Say it in English",
+      tLearn: "LEARN", tQuiz: "LISTEN", tPrep: "WHERE?", tGap: "FILL IN", tPick: "QUESTION", tAnswer: "ANSWER", tRepeat: "REPEAT", tSay: "SAY",
+      nLearn: "Meet the words", nQuiz: "Listen and pick", or: "or", nPick: "Listen and pick the answer", nAnswer: "Answer out loud", nRepeat: "Repeat out loud", nSay: "Say it in English",
       dLearn: "Look at the pictures and listen to the English.",
       dQuiz: "You hear English — tap the right picture.",
-      dPrep: "Look at the picture and fill in the right word: in, on or under.",
+      dPrep: "Look at the picture and fill in the right word.",
+      dPick: "You hear a question (no text) — look at the picture and pick the right answer.",
+      dAnswer: "You hear a question — look at the picture and answer into the microphone with a whole sentence.",
       dRepeat: "Listen and repeat into the microphone. For gold stars you can slip only once.",
       dSay: "You see Slovenian — say it in English. No help!",
       mixName: "Big challenge", mixDesc: "Everything from this unit, mixed up.",
       next: "Next ›", prev: "‹", done: "Done ✓", again: "↻ Again", nextTask: "Next task ›", toChapter: "Back to chapter", toPath: "To the path",
-      whatHear: "What do you hear?", prepQ: "Which word is missing?", tapMic: "Tap the microphone and say it out loud.", listening: "Listening … speak now!",
+      whatHear: "What do you hear?", prepQ: "Which word is missing?", pickQ: "Which answer is right?", ansTap: "Listen to the question, tap the microphone and answer with a whole sentence.", showQ: "Show the question", tapMic: "Tap the microphone and say it out loud.", listening: "Listening … speak now!",
       heard: "I heard:", tryAgain: "Try again.", almost: "Almost! Try again.", noHear: "I couldn't hear you. Tap the microphone and speak up.",
       netErr: "Speech recognition needs the internet. Try again.", bravo: ["Bravo!", "Great!", "Super!", "That's it!", "Correct!"],
       answer: "The right way to say it:", skip: "Skip ⏭", hint: "💡 Hint", sayName: "(add your own name)",
@@ -94,6 +98,10 @@
   const C = (en, sl, e, o) => Object.assign({ en, sl, e }, o || {});
   const N = (n, en, sl) => ({ en, sl, n });
   const K = (en, sl, c) => ({ en, sl, c });
+  // vprašanje → odgovor: sliši se vprašanje (q), sličica pove, kateri odgovor (en) je pravi
+  const Q = (q, qsl, en, sl, e, o) => Object.assign({ q, qsl, en, sl, e }, o || {});
+  // "has got": prav je tudi brez "got" ("A dog has four legs")
+  const G = (en, sl, e, o) => Object.assign({ en, sl, e, a: [en.replace(" got", "")] }, o || {});
   const COL = { red: "#e53935", blue: "#1e63d6", green: "#2e9e4f", yellow: "#ffd92e", orange: "#ff8c1a", black: "#1c1c1c",
     pink: "#ff7fb6", purple: "#8e44c9", white: "#ffffff", brown: "#8a5a33", grey: "#9aa0a6" };
 
@@ -284,6 +292,91 @@
         { id: "mix4", e: "🎯", mix: 1 },
       ],
     },
+    {
+      // Po nasvetu učiteljice: otrok mora vprašanje SLIŠATI in odgovoriti s celo povedjo (ne samo kljukati).
+      id: "L5", name: { sl: "Vprašanja in odgovori", en: "Questions & answers" }, badge: "💬", color: "#3b9cff",
+      chapters: [
+        { id: "qhow", e: "😀", qa: 1, name: { sl: "Kako si? Koliko si star?", en: "How are you? How old are you?" }, items: [
+          Q("How are you?", "Kako si?", "I'm fine, thank you", "Dobro sem, hvala", "😃👍", { a: ["I am fine"] }),
+          Q("How are you?", "Kako si?", "I am happy", "Vesel sem", "😀"), Q("How are you?", "Kako si?", "I am sad", "Žalosten sem", "😢"),
+          Q("How are you?", "Kako si?", "I am tired", "Utrujen sem", "🥱"),
+          Q("What's your name?", "Kako ti je ime?", "My name is …", "Ime mi je …", "🙂", { open: 1, say: "My name is" }),
+          Q("How old are you?", "Koliko si star?", "I'm eight", "Star sem osem let", "🎂 8"), Q("How old are you?", "Koliko si star?", "I'm nine", "Star sem devet let", "🎂 9"),
+          Q("Are you happy?", "Ali si vesel?", "Yes, I am.", "Da, sem.", "😀"), Q("Are you sad?", "Ali si žalosten?", "No, I'm not.", "Ne, nisem.", "😀"),
+          Q("Are you tired?", "Ali si utrujen?", "Yes, I am.", "Da, sem.", "🥱"),
+        ] },
+        { id: "qwhat", e: "❓", qa: 1, name: { sl: "Kaj je to? Kakšne barve je?", en: "What's this? What colour is it?" }, items: [
+          Q("What's this?", "Kaj je to?", "It's a book", "To je knjiga", "📕"), Q("What's this?", "Kaj je to?", "It's a pencil", "To je svinčnik", "✏️"),
+          Q("What's this?", "Kaj je to?", "It's a ruler", "To je ravnilo", "📏"),
+          Q("What colour is it?", "Kakšne barve je?", "It's red", "Rdeče barve je", "🎨", { d: [COL.red] }), Q("What colour is it?", "Kakšne barve je?", "It's blue", "Modre barve je", "🎨", { d: [COL.blue] }),
+          Q("What colour is the pencil?", "Kakšne barve je svinčnik?", "The pencil is grey", "Svinčnik je siv", "@pencil:" + COL.grey, { d: [COL.grey], a: ["It's grey"] }),
+          Q("What colour is the bag?", "Kakšne barve je torba?", "The bag is brown", "Torba je rjava", "@bag:" + COL.brown, { d: [COL.brown], a: ["It's brown"] }),
+          Q("Is it a pen?", "Ali je to pero?", "Yes, it is.", "Da, je.", "🖊️"), Q("Is it a book?", "Ali je to knjiga?", "No, it isn't.", "Ne, ni.", "✏️"),
+          Q("Is it a pencil?", "Ali je to svinčnik?", "Yes, it is.", "Da, je.", "✏️"),
+        ] },
+        { id: "qhave", e: "🎒", qa: 1, name: { sl: "Ali imaš?", en: "Have you got?" }, items: [
+          Q("Have you got a pen?", "Ali imaš pero?", "Yes, I have.", "Da, imam.", "🖊️✅"), Q("Have you got a ruler?", "Ali imaš ravnilo?", "No, I haven't.", "Ne, nimam.", "📏❌"),
+          Q("Have you got a notebook?", "Ali imaš zvezek?", "Yes, I have.", "Da, imam.", "📒✅"), Q("Have you got a pencil case?", "Ali imaš peresnico?", "No, I haven't.", "Ne, nimam.", "@pencilcase ❌"),
+          Q("Have you got a rubber?", "Ali imaš radirko?", "Yes, I have.", "Da, imam.", "@rubber ✅"), Q("Have you got scissors?", "Ali imaš škarje?", "No, I haven't.", "Ne, nimam.", "✂️❌"),
+          Q("What have you got in your school bag?", "Kaj imaš v šolski torbi?", "I have got a book", "Imam knjigo", "🎒 📕", { a: ["I have a book"] }),
+          Q("What have you got in your school bag?", "Kaj imaš v šolski torbi?", "I have got two pencils", "Imam dva svinčnika", "🎒 ✏️✏️", { a: ["I have two pencils"] }),
+          Q("What have you got in your school bag?", "Kaj imaš v šolski torbi?", "I have got a red ruler", "Imam rdeče ravnilo", "🎒 @ruler:" + COL.red, { a: ["I have a red ruler"] }),
+        ] },
+        { id: "qwhere", e: "🔎", qa: 1, name: { sl: "Kje je?", en: "Where is?" }, items: [
+          Q("Where is the teacher?", "Kje je učiteljica?", "She is in the classroom", "Ona je v učilnici", "👩‍🏫 @board", { a: ["The teacher is in the classroom"] }),
+          Q("Where is the sports teacher?", "Kje je učitelj telovadbe?", "He is in the gym", "On je v telovadnici", "👨‍🏫🏀", { a: ["The sports teacher is in the gym"] }),
+          Q("Where is the librarian?", "Kje je knjižničarka?", "She is in the library", "Ona je v knjižnici", "👩📚", { a: ["The librarian is in the library"] }),
+          Q("Where is the pen?", "Kje je pero?", "It is on the desk", "Na mizi je", null, { st: ["🖊️", "@desk"], a: ["The pen is on the desk"] }),
+          Q("Where is the book?", "Kje je knjiga?", "It is in the school bag", "V šolski torbi je", "📕➡️🎒", { a: ["The book is in the school bag"] }),
+          Q("Where is the pencil?", "Kje je svinčnik?", "It is under the chair", "Pod stolom je", null, { st: ["🪑", "✏️"], a: ["The pencil is under the chair"] }),
+          Q("Where is the book?", "Kje je knjiga?", "It is on the desk", "Na mizi je", null, { st: ["📕", "@desk"], a: ["The book is on the desk"] }),
+          Q("Is it a gym?", "Ali je to telovadnica?", "Yes, it is.", "Da, je.", "🏀🥅"), Q("Is it a library?", "Ali je to knjižnica?", "No, it isn't.", "Ne, ni.", "@board 🪑"),
+        ] },
+        { id: "amhave", e: "🧩", types: ["learn", "prep"], gap: ["am", "is", "have got"], name: { sl: "am, is ali have got?", en: "am, is or have got?" }, items: [
+          C("I am happy", "Vesel sem", "😀", { p: "am" }), C("I have got a notebook", "Imam zvezek", "📒✅", { p: "have got" }), C("It is a book", "To je knjiga", "📕", { p: "is" }),
+          C("I am tired", "Utrujen sem", "🥱", { p: "am" }), C("I have got two pencils", "Imam dva svinčnika", "✏️✏️", { p: "have got" }), C("She is sad", "Ona je žalostna", "👧😢", { p: "is" }),
+          C("I am eight", "Star sem osem let", "🎂 8", { p: "am" }), C("I have got a red ruler", "Imam rdeče ravnilo", "@ruler:" + COL.red + " ✅", { p: "have got" }),
+          C("The pencil is grey", "Svinčnik je siv", "@pencil:" + COL.grey, { d: [COL.grey], p: "is" }), C("He is in the gym", "On je v telovadnici", "👨‍🏫🏀", { p: "is" }),
+        ] },
+        { id: "mix5", e: "🎯", mix: 1, qa: 1 },
+      ],
+    },
+    {
+      // Naprej: temi, ki ju je učiteljica napovedala (vreme, živali; is / has got / can). Besedišče se uskladi z zvezkom, ko pride snov.
+      id: "L6", name: { sl: "Vreme in živali", en: "Weather & animals" }, badge: "🐶", color: "#f59f1a",
+      chapters: [
+        { id: "weather", e: "☀️", name: { sl: "Vreme", en: "Weather" }, items: [
+          C("What's the weather like?", "Kakšno je vreme?", "🌦️❓"), C("It's sunny", "Sončno je", "☀️"), C("It's rainy", "Deževno je", "🌧️"),
+          C("It's cloudy", "Oblačno je", "☁️"), C("It's windy", "Vetrovno je", "💨"), C("It's snowy", "Sneži", "❄️"),
+          C("It's hot", "Vroče je", "🥵"), C("It's cold", "Mrzlo je", "🥶"),
+        ] },
+        { id: "animals", e: "🐾", name: { sl: "Živali", en: "Animals" }, items: [
+          C("dog", "pes", "🐶"), C("cat", "mačka", "🐱"), C("bird", "ptica", "🐦"), C("fish", "riba", "🐟"), C("frog", "žaba", "🐸"),
+          C("rabbit", "zajec", "🐰"), C("horse", "konj", "🐴"), C("snake", "kača", "🐍"), C("spider", "pajek", "🕷️"),
+        ] },
+        { id: "itsa", e: "🐶", name: { sl: "To je pes", en: "It's a dog" }, items: [
+          C("What's this?", "Kaj je to?", "🐾❓"), C("It's a dog", "To je pes", "🐶"), C("It's a cat", "To je mačka", "🐱"), C("It's a bird", "To je ptica", "🐦"),
+          C("It's a fish", "To je riba", "🐟"), C("It's a frog", "To je žaba", "🐸"), C("It's a rabbit", "To je zajec", "🐰"), C("It's a horse", "To je konj", "🐴"),
+        ] },
+        { id: "hasgot", e: "🦵", name: { sl: "Kaj ima?", en: "Has got" }, items: [
+          G("A dog has got four legs", "Pes ima štiri noge", "🐕 4"), G("A bird has got two legs", "Ptica ima dve nogi", "🐦 2"),
+          G("A spider has got eight legs", "Pajek ima osem nog", "🕷️ 8"), G("A snake has got no legs", "Kača nima nog", "🐍 0"),
+          G("A cat has got a tail", "Mačka ima rep", "🐈"), G("A rabbit has got long ears", "Zajec ima dolga ušesa", "🐇"), G("A bird has got wings", "Ptica ima krila", "🕊️"),
+        ] },
+        { id: "can", e: "🕊️", name: { sl: "Kaj zna?", en: "Can" }, items: [
+          C("A bird can fly", "Ptica zna leteti", "🐦☁️"), C("A fish can swim", "Riba zna plavati", "🐟🌊"), C("A frog can jump", "Žaba zna skakati", "🐸⬆️"),
+          C("A dog can run", "Pes zna teči", "🐕💨"), C("A cat can climb", "Mačka zna plezati", "🐈🌳"), C("A horse can run", "Konj zna teči", "🐎💨"),
+          C("A dog can swim", "Pes zna plavati", "🐕🌊"),
+        ] },
+        { id: "iscan", e: "🧩", types: ["learn", "prep"], gap: ["is", "has got", "can"], name: { sl: "is, has got ali can?", en: "is, has got or can?" }, items: [
+          C("It is sunny", "Sončno je", "☀️", { p: "is" }), C("A dog has got four legs", "Pes ima štiri noge", "🐕 4", { p: "has got" }), C("A bird can fly", "Ptica zna leteti", "🐦☁️", { p: "can" }),
+          C("It is a dog", "To je pes", "🐶", { p: "is" }), C("A cat has got a tail", "Mačka ima rep", "🐈", { p: "has got" }), C("A fish can swim", "Riba zna plavati", "🐟🌊", { p: "can" }),
+          C("The frog is green", "Žaba je zelena", "🐸", { d: [COL.green], p: "is" }), C("A spider has got eight legs", "Pajek ima osem nog", "🕷️ 8", { p: "has got" }),
+          C("A frog can jump", "Žaba zna skakati", "🐸⬆️", { p: "can" }),
+        ] },
+        { id: "mix6", e: "🎯", mix: 1 },
+      ],
+    },
   ];
   LEVELS.forEach((L) => L.chapters.forEach((ch) => { if (ch.mix) ch.name = { sl: S.mixName, en: S.mixName }; }));
   // Kratko besedo prepoznavalnik lažje razume skupaj z drugo ("red pencil case"), zato pri kratkih
@@ -299,6 +392,8 @@
     look: ["Look and listen", "Poglej in poslušaj"], read: ["Read and write", "Beri in piši"], write: ["Write and draw", "Piši in riši"], cut: ["Cut and stick", "Reži in lepi"], colour: ["Colour the cat", "Pobarvaj mačko"], stick: ["Cut and stick", "Reži in lepi"],
     draw: ["Draw a cat", "Nariši mačko"], say: ["Say hello", "Reci živjo"], touch: ["Touch your book", "Dotakni se knjige"], point: ["Point to the door", "Pokaži na vrata"], find: ["Find your pencil", "Poišči svoj svinčnik"], share: ["Share your crayons", "Deli svoje voščenke"],
     please: ["Sit down, please", "Usedi se, prosim"], gym: ["in the gym", "v telovadnici"],
+    dog: ["brown dog", "rjav pes"], cat: ["black cat", "črna mačka"], bird: ["blue bird", "modra ptica"], fish: ["orange fish", "oranžna riba"], frog: ["green frog", "zelena žaba"],
+    rabbit: ["white rabbit", "bel zajec"], horse: ["brown horse", "rjav konj"], snake: ["green snake", "zelena kača"], spider: ["black spider", "črn pajek"],
     listen: ["Look and listen", "Poglej in poslušaj"], sorry: ["I'm sorry", "Žal mi je"], hello: ["Hello, teacher", "Živjo, učiteljica"],
   };
   LEVELS.forEach((L) => L.chapters.forEach((ch) => (ch.items || []).forEach((it) => {
@@ -357,8 +452,12 @@
 
   const TYPES = ["learn", "quiz", "repeat", "say"], TYPES_PREP = ["learn", "quiz", "prep", "repeat", "say"];
   const PREPS = ["in", "on", "under"];
-  // poglavje s povedmi "kje je" ima še nalogo "in, on ali under?"
-  const taskTypes = (ch) => (ch.mix ? ["quiz", "say"] : ch.items.filter((i) => i.p).length >= 4 ? TYPES_PREP : TYPES);
+  const TYPES_QA = ["learn", "pick", "answer"], YES = ["Yes, I am.", "Yes, I have.", "Yes, it is."], NO = ["No, I'm not.", "No, I haven't.", "No, it isn't."];
+  // poglavje z vprašanji (qa): poslušaj vprašanje → izberi odgovor → odgovori na glas;
+  // poglavje s povedmi z vrzeljo (p) ima še nalogo "vstavi besedico"; ch.types = izrecno določene naloge
+  const taskTypes = (ch) => ch.types || (ch.qa ? (ch.mix ? ["pick", "answer"] : TYPES_QA) : ch.mix ? ["quiz", "say"] : ch.items.filter((i) => i.p).length >= 4 ? TYPES_PREP : TYPES);
+  const gapOpts = (ch) => ch.gap || PREPS;
+  const gapName = (ch) => { const o = gapOpts(ch); return o.slice(0, -1).join(", ") + " " + S.or + " " + o[o.length - 1] + "?"; };
   // s: 0 = ni opravljeno, 1–3 = sive zvezdice, 4 = tri zlate
   const GOLD = 4;
   const tStars = (ch, type) => (state.tasks[ch.id + "." + type] || {}).s || 0;
@@ -374,7 +473,7 @@
     if (had[L.id + ":gold"] || (inf.every((i) => i.complete) && inf.every((i) => i.gold))) return "gold";
     return had[L.id + ":silver"] || inf.every((i) => i.complete) ? "silver" : "none";
   }
-  const levelItems = (L) => L.chapters.reduce((a, ch) => a.concat(ch.items || []), []);
+  const levelItems = (L) => L.chapters.reduce((a, ch) => a.concat(ch.types ? [] : ch.items || []), []);
   function totals() {
     let stars = 0, done = 0, gold = 0;
     LEVELS.forEach((L) => L.chapters.forEach((ch) => taskTypes(ch).forEach((t) => {
@@ -429,10 +528,10 @@
     return null;
   }
   const hasSl = () => !!pickVoice(["sl"]);
-  function speak(text, lang, slow) {
+  function speak(text, lang, slow, keep) {   // keep: ne prekini prejšnje povedi (vprašanje, nato odgovor)
     if (!synth) return;
     try {
-      synth.cancel();
+      if (!keep) synth.cancel();
       const u = new SpeechSynthesisUtterance(text);
       const v = lang === "sl" ? pickVoice(["sl"]) : pickVoice(["en-gb", "en-us", "en"]);
       if (v) { u.voice = v; u.lang = v.lang.replace("_", "-"); } else u.lang = lang === "sl" ? "sl-SI" : "en-GB";
@@ -442,6 +541,8 @@
   }
   const ttsText = (it) => it.say || it.en.replace(/…/g, "");
   const sayEn = (it, slow) => speak(ttsText(it), "en", slow);
+  const sayQ = (it, slow) => speak(it.q, "en", slow);
+  const sayBoth = (it, slow) => { if (it.q) { sayQ(it, slow); speak(ttsText(it), "en", slow, true); } else sayEn(it, slow); };
 
   let actx = null;
   function tone(f, t, d, type, vol) {
@@ -818,10 +919,14 @@
   const TMETA = {
     learn: { tag: S.tLearn, name: S.nLearn, desc: S.dLearn, e: "👀", bg: "linear-gradient(135deg,#35c48b,#7ddf9e)" },
     quiz: { tag: S.tQuiz, name: S.nQuiz, desc: S.dQuiz, e: "👂", bg: "linear-gradient(135deg,#3b9cff,#7fd0ff)" },
-    prep: { tag: S.tPrep, name: S.nPrep, desc: S.dPrep, e: "📍", bg: "linear-gradient(135deg,#8e6bf0,#c3a8ff)" },
+    prep: { tag: S.tPrep, name: "", desc: S.dPrep, e: "📍", bg: "linear-gradient(135deg,#8e6bf0,#c3a8ff)" },
+    pick: { tag: S.tPick, name: S.nPick, desc: S.dPick, e: "👂", bg: "linear-gradient(135deg,#3b9cff,#7fd0ff)" },
+    answer: { tag: S.tAnswer, name: S.nAnswer, desc: S.dAnswer, e: "💬", bg: "linear-gradient(135deg,#ef5d8f,#ff9bb8)" },
     repeat: { tag: S.tRepeat, name: S.nRepeat, desc: S.dRepeat, e: "🦜", bg: "linear-gradient(135deg,#ff9d4d,#ffcf70)" },
     say: { tag: S.tSay, name: S.nSay, desc: S.dSay, e: "🎤", bg: "linear-gradient(135deg,#ef5d8f,#ff9bb8)" },
   };
+  const tName = (ch, type) => (type === "prep" ? gapName(ch) : TMETA[type].name);
+  const tTag = (ch, type) => (type === "prep" && ch.gap ? S.tGap : TMETA[type].tag);
   function showChapter(L, ch) {
     stopAll();
     const inf = chInfo(ch);
@@ -829,8 +934,8 @@
     taskTypes(ch).forEach((type) => {
       const m = TMETA[type], s = tStars(ch, type), cls = s >= GOLD ? (type === "learn" ? "seen" : "gold") : s > 0 ? "done" : "";
       cards += '<button class="az-card az-task ' + cls + '" data-task="' + type + '">' +
-        '<span class="az-card-img" style="background:' + m.bg + '"><span>' + m.e + "</span></span>" +
-        '<span class="az-card-body"><span class="az-cat">' + m.tag + '</span><span class="az-card-title">' + m.name + "</span>" +
+        '<span class="az-card-img" style="background:' + m.bg + '"><span>' + (type === "prep" && ch.gap ? "🧩" : m.e) + "</span></span>" +
+        '<span class="az-card-body"><span class="az-cat">' + tTag(ch, type) + '</span><span class="az-card-title">' + tName(ch, type) + "</span>" +
         '<span class="az-card-desc">' + (ch.mix ? S.mixDesc + " " : "") + m.desc + "</span>" +
         '<span class="az-card-foot">' + (type === "learn" ? "<span></span>" : starsHtml(Math.min(s, 3), "", s >= GOLD)) + (s > 0 ? '<span class="az-check">✓</span>' : "") + "</span></span>" +
         '<span class="az-bar"><i style="width:' + (s > 0 ? 100 : 0) + '%"></i></span></button>';
@@ -848,32 +953,40 @@
   /* ---------------- naloge ---------------- */
   function startTask(L, ch, type) {
     stopAll();
-    const pool = (ch.mix ? levelItems(L) : ch.items).filter((i) => (type === "prep" ? i.p : type === "learn" || type === "repeat" || !i.open));
+    const qa = type === "pick" || type === "answer";
+    const pool = (ch.mix ? levelItems(L) : ch.items).filter((i) => (qa ? i.q : type === "prep" ? i.p : type === "learn" || type === "repeat" || !i.open));
     let items = ch.mix ? shuffle(pool).slice(0, 10) : type === "learn" ? pool.slice() : shuffle(pool);
     const ctx = { L, ch, type, items, pool };
-    if (type === "learn") runLearn(ctx); else if (type === "quiz") runQuiz(ctx); else if (type === "prep") runPrep(ctx); else runSpeak(ctx);
+    if (type === "learn") runLearn(ctx); else if (type === "quiz") runQuiz(ctx); else if (type === "prep") runPrep(ctx); else if (type === "pick") runPick(ctx); else runSpeak(ctx);
   }
   const tHead = (i, n) => '<div class="az-thead"><button class="az-back" data-a="quit" aria-label="quit">✕</button><div class="az-prog"><i style="width:' + Math.round((i / n) * 100) + '%"></i></div><span class="az-count">' + Math.min(i + 1, n) + "/" + n + "</span></div>";
   const tipHtml = (it) => S.tipSay + " <b>" + esc(it.tip) + "</b> 🔊";
   const slLine = (it) => '<div class="az-sl"><span class="az-flag">SLO</span> ' + esc(it.sl) + (it.open ? ' <small>' + S.sayName + "</small>" : "") + (hasSl() ? ' <button class="az-mini" data-a="sl" aria-label="slovensko">🔊</button>' : "") + "</div>";
+
+  // vrstica z vprašanjem: skrita ("? ? ?"), dokler ga otrok samo posluša
+  const qLine = (it, shown) => '<div class="az-qline' + (shown ? "" : " hid") + '" id="az-ql">❓ <span id="az-qt">' + (shown ? esc(it.q) : "? ? ?") + '</span><small id="az-qs">' + (shown ? esc(it.qsl) : "") + "</small></div>";
+  function showQ(it) {
+    const el = root.querySelector("#az-ql");
+    if (el) { el.classList.remove("hid"); root.querySelector("#az-qt").textContent = it.q; root.querySelector("#az-qs").textContent = it.qsl; }
+  }
 
   function runLearn(ctx) {
     let i = 0;
     const draw = () => {
       const it = ctx.items[i], last = i === ctx.items.length - 1;
       screen("az-task", tHead(i, ctx.items.length) +
-        '<div class="az-ex"><div class="az-pic">' + pic(it) + '</div><div class="az-en"><span class="az-flag en">ANG</span> ' + esc(it.en) + "</div>" + slLine(it) +
+        '<div class="az-ex"><div class="az-pic">' + pic(it) + "</div>" + (it.q ? qLine(it, true) : "") + '<div class="az-en"><span class="az-flag en">ANG</span> ' + esc(it.en) + "</div>" + slLine(it) +
         '<div class="az-actions"><button class="az-round" data-a="prev"' + (i ? "" : " disabled") + ">‹</button>" +
         '<button class="az-round big" data-a="hear">🔊</button><button class="az-round" data-a="slow" aria-label="slow">🐢</button></div>' +
         '<button class="az-btn" data-a="next">' + (last ? S.done : S.next) + "</button></div>",
         (e) => {
           const a = act(e, "data-a");
-          if (a === "hear") sayEn(it); else if (a === "slow") sayEn(it, true); else if (a === "sl") speak(it.sl.replace(/…/g, ""), "sl");
+          if (a === "hear") sayBoth(it); else if (a === "slow") sayBoth(it, true); else if (a === "sl") speak(it.sl.replace(/…/g, ""), "sl");
           else if (a === "prev" && i) { i--; draw(); }
           else if (a === "next") { if (last) finishTask(ctx, 1); else { i++; draw(); } }
           else if (a === "quit") showChapter(ctx.L, ctx.ch);
         });
-      sayEn(it);
+      sayBoth(it);
     };
     draw();
   }
@@ -922,10 +1035,10 @@
     const draw = () => {
       const it = ctx.items[i], parts = it.en.split(new RegExp("\\b" + it.p + "\\b"));
       let att = 0, locked = false, btns = "";
-      PREPS.forEach((p) => { btns += '<button class="az-prepbtn" data-prep="' + p + '">' + p + "</button>"; });
+      gapOpts(ctx.ch).forEach((p) => { btns += '<button class="az-prepbtn" data-prep="' + p + '">' + p + "</button>"; });
       screen("az-task", tHead(i, ctx.items.length) +
         '<div class="az-ex"><div class="az-pic">' + pic(it) + '</div><div class="az-en"><span class="az-flag en">ANG</span> ' + esc(parts[0]) + '<span class="az-gap" id="az-gap">___</span>' + esc(parts.slice(1).join(it.p)) + "</div>" + slLine(it) +
-        '<div class="az-preps">' + btns + '</div><div class="az-fb" id="az-fb">' + S.prepQ + "</div></div>",
+        '<div class="az-preps' + (ctx.ch.gap ? " w" : "") + '">' + btns + '</div><div class="az-fb" id="az-fb">' + S.prepQ + "</div></div>",
         (e) => {
           const a = act(e, "data-a"), o = act(e, "data-prep");
           if (a === "quit") { stopAll(); showChapter(ctx.L, ctx.ch); }
@@ -949,8 +1062,53 @@
     draw();
   }
 
+  // Vprašanje se samo sliši; sličica pove, kateri od treh odgovorov je pravi. Prvi poskus šteje celo, drugi pol.
+  function runPick(ctx) {
+    let i = 0, sum = 0;
+    const run = { alive: true };
+    cleanup = () => { run.alive = false; };
+    const later = (fn, ms) => setTimeout(() => { if (run.alive) fn(); }, ms);
+    const all = levelItems(ctx.L).filter((o) => o.q);
+    const draw = () => {
+      const it = ctx.items[i];
+      let att = 0, locked = false, opts, btns = "";
+      if (YES.indexOf(it.en) >= 0) opts = shuffle(YES);          // da/ne: vedno vse tri oblike (I am / I have / it is)
+      else if (NO.indexOf(it.en) >= 0) opts = shuffle(NO);
+      else {
+        const seen = {}, wrong = [];
+        seen[it.en] = 1;
+        shuffle(all).forEach((o) => { if (wrong.length < 2 && o.q !== it.q && !seen[o.en]) { seen[o.en] = 1; wrong.push(o.en); } });
+        opts = shuffle(wrong.concat([it.en]));
+      }
+      opts.forEach((o, k) => { btns += '<button class="az-pickbtn" data-o="' + k + '">' + esc(o) + "</button>"; });
+      screen("az-task", tHead(i, ctx.items.length) +
+        '<div class="az-ex pk"><div class="az-pic">' + pic(it) + "</div>" + qLine(it, false) +
+        '<div class="az-actions"><button class="az-round big" data-a="hear">🔊</button><button class="az-round" data-a="slow" aria-label="slow">🐢</button></div>' +
+        '<div class="az-picks">' + btns + '</div><div class="az-fb" id="az-fb">' + S.pickQ + "</div></div>",
+        (e) => {
+          const a = act(e, "data-a"), o = act(e, "data-o");
+          if (a === "hear") sayQ(it); else if (a === "slow") sayQ(it, true); else if (a === "quit") { stopAll(); showChapter(ctx.L, ctx.ch); }
+          else if (o != null && !locked) {
+            const el = root.querySelector('[data-o="' + o + '"]');
+            const fin = (pts) => {
+              locked = true; sum += pts;
+              showQ(it);
+              root.querySelector('[data-o="' + opts.indexOf(it.en) + '"]').classList.add("ok");
+              root.querySelector("#az-fb").innerHTML = '<b class="en">' + esc(it.en) + "</b> = " + esc(it.sl);
+              sayBoth(it);
+              later(() => { i++; if (i >= ctx.items.length) finishTask(ctx, sum / ctx.items.length); else draw(); }, pts ? 3400 : 4400);
+            };
+            if (opts[+o] === it.en) { sfx("ok"); fin(att === 0 ? 1 : 0.5); }
+            else { att++; sfx("bad"); el.classList.add("no"); el.disabled = true; if (att >= 2) fin(0); else later(() => sayQ(it), 350); }
+          }
+        });
+      sayQ(it);
+    };
+    draw();
+  }
+
   function runSpeak(ctx) {
-    const sayMode = ctx.type === "say";
+    const sayMode = ctx.type === "say", ansMode = ctx.type === "answer";   // answer: sliši vprašanje, odgovori na glas
     let i = 0, sum = 0, rec = null, mr = null, stream = null;
     const run = { alive: true };
     const stopStream = () => { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } };
@@ -966,20 +1124,22 @@
       const it = ctx.items[i], parent = state.opts.parent || !SR;
       let att = 0, hinted = false, solved = false;
       screen("az-task", tHead(i, ctx.items.length) +
-        '<div class="az-ex"><div class="az-pic">' + pic(it) + "</div>" + slLine(it) +
-        '<div class="az-en' + (sayMode ? " hid" : "") + '" id="az-en"><span class="az-flag en">ANG</span> <span id="az-ent">' + (sayMode ? "? ? ?" : esc(it.en)) + "</span></div>" +
+        '<div class="az-ex"><div class="az-pic">' + pic(it) + "</div>" + (ansMode ? qLine(it, false) : slLine(it)) +
+        '<div class="az-en' + (sayMode || ansMode ? " hid" : "") + '" id="az-en"><span class="az-flag en">ANG</span> <span id="az-ent">' + (sayMode || ansMode ? "? ? ?" : esc(it.en)) + "</span></div>" +
         '<div class="az-actions"><button class="az-round" data-a="hear">' + (sayMode ? "💡" : "🔊") + "</button>" +
         (parent && !canRecord ? "" : '<button class="az-mic" data-a="mic" aria-label="mic">🎤</button>') +
         '<button class="az-round" data-a="slow" aria-label="slow"' + (sayMode ? ' style="visibility:hidden"' : "") + ">🐢</button></div>" +
-        (it.tip ? '<button class="az-tip" data-a="tip">💡 ' + (sayMode ? S.tipGen + " <b>" + esc(it.tipSl) + "</b>" : tipHtml(it)) + "</button>" : "") +
-        '<div class="az-fb" id="az-fb">' + (parent ? S.parentTip : S.tapMic) + "</div>" +
+        (ansMode ? '<button class="az-tip" data-a="showq">💡 ' + S.showQ + "</button>" : it.tip ? '<button class="az-tip" data-a="tip">💡 ' + (sayMode ? S.tipGen + " <b>" + esc(it.tipSl) + "</b>" : tipHtml(it)) + "</button>" : "") +
+        '<div class="az-fb" id="az-fb">' + (parent ? S.parentTip : ansMode ? S.ansTap : S.tapMic) + "</div>" +
         '<div class="az-under" id="az-under">' + (parent ? '<button class="az-btn ok" data-a="yes">' + S.yes + '</button><button class="az-btn ghost" data-a="no">' + S.no + "</button>" : "") + "</div></div>",
         onClick);
       const $ = (id) => root.querySelector(id);
       const fb = (html, cls) => { const el = $("#az-fb"); if (el) { el.className = "az-fb " + (cls || ""); el.innerHTML = html; } };
       const micOn = (on) => { const m = $(".az-mic"); if (m) m.classList.toggle("on", on); };
+      const openQ = () => { showQ(it); const tp = $(".az-tip"); if (tp) tp.remove(); };   // pokaže besedilo vprašanja
       const reveal = () => {
         const en = $("#az-en"); if (en) { en.classList.remove("hid"); $("#az-ent").textContent = it.en; }
+        if (ansMode) return openQ();
         const tp = $(".az-tip"); if (tp) tp.innerHTML = "💡 " + tipHtml(it);
       };
       const next = () => { i++; if (i >= ctx.items.length) finishTask(ctx, sum / ctx.items.length); else draw(); };
@@ -992,7 +1152,7 @@
         sfx("ok"); reveal(); fb("✅ " + pickOne(S.bravo), "good");
         const ex = $(".az-ex"); if (ex) ex.classList.add("win");
         $("#az-under").innerHTML = "";
-        later(next, 1150);
+        later(next, ansMode ? 1900 : 1150);
       }
       function fail(heard, score) {
         att++; sfx("bad");
@@ -1005,7 +1165,8 @@
           return;
         }
         fb(said + (score >= 0.6 ? S.almost : S.tryAgain), "warn");
-        if (!sayMode) later(() => sayEn(it), 500);
+        if (ansMode) { openQ(); later(() => sayQ(it), 500); }   // po napaki vprašanje še pokažemo
+        else if (!sayMode) later(() => sayEn(it), 500);
         if (att >= 2 && !parent) $("#az-under").innerHTML = '<button class="az-btn ghost" data-a="skip">' + S.skip + "</button>";
       }
       function listen() {
@@ -1062,8 +1223,9 @@
         const a = act(e, "data-a");
         if (!a) return;
         if (a === "quit") { stopAll(); showChapter(ctx.L, ctx.ch); }
-        else if (a === "hear") { if (sayMode && !solved) { hinted = true; reveal(); } sayEn(it); }
-        else if (a === "slow") sayEn(it, true);
+        else if (a === "hear") { if (ansMode) return sayQ(it); if (sayMode && !solved) { hinted = true; reveal(); } sayEn(it); }
+        else if (a === "slow") { if (ansMode) sayQ(it, true); else sayEn(it, true); }
+        else if (a === "showq") { if (!solved) hinted = true; openQ(); sayQ(it); }
         else if (a === "tip") { if (!sayMode || solved) speak(it.tip, "en"); }
         else if (a === "sl") speak(it.sl.replace(/…/g, ""), "sl");
         else if (a === "go") next();
@@ -1074,7 +1236,7 @@
         else if (a === "yes") pass();
         else if (a === "no") fail("", 0);
       }
-      if (!sayMode) sayEn(it);
+      if (ansMode) sayQ(it); else if (!sayMode) sayEn(it);
     };
     draw();
   }
@@ -1103,7 +1265,7 @@
     screen("az-result",
       '<div class="az-res">' + (learn ? '<div class="az-res-big">✅</div>' : starsHtml(Math.min(stars, 3), "huge", stars >= GOLD)) +
       "<h2>" + (learn ? S.resLearn : stars >= GOLD ? S.res3 : stars === 3 ? S.res3s : stars > 0 ? S.res12 : S.res0) + "</h2>" +
-      '<div class="az-res-sub">' + ctx.ch.e + " " + esc(tx(ctx.ch.name)) + " · " + TMETA[ctx.type].name + "</div>" + bh +
+      '<div class="az-res-sub">' + ctx.ch.e + " " + esc(tx(ctx.ch.name)) + (tName(ctx.ch, ctx.type) === tx(ctx.ch.name) ? "" : " · " + tName(ctx.ch, ctx.type)) + "</div>" + bh +
       '<div class="az-res-btns">' + (learn || stars >= GOLD ? "" : '<button class="az-btn ghost" data-a="again">' + S.again + "</button>") +
       (ni < types.length ? '<button class="az-btn" data-a="nexttask">' + S.nextTask + "</button>" : '<button class="az-btn" data-a="path">' + S.toPath + "</button>") +
       '</div><button class="az-link" data-a="chapter">' + S.toChapter + "</button></div>",
