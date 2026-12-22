@@ -222,7 +222,7 @@ function stepJet(dt) {
   if (!dead) for (const x of J.m.userData.ex) FX.ember(v1.copy(x).applyMatrix4(J.m.matrixWorld), J.bo ? "#ffb060" : "#60b0ff", J.bo ? 1.5 : 1, 0.05 + (J.bo ? 0.06 : 0));
   engineSound(!dead, (J.spd - 45) / 100);
   /* top: ravno naprej, z mehko pomočjo */
-  J.gc = (J.gc || 0) - dt; const aim = v2.copy(f).clone(), from = v3.copy(J.pos).addScaledVector(f, 7).clone(); const tg = nearestAir(f, save.assist ? 0.1 : 0.05, 900); J.lead = tg;
+  J.gc = (J.gc || 0) - dt; const aim = v2.copy(f).clone(), from = v3.copy(J.pos).addScaledVector(f, 7).clone(); const tg = nearestAir(f, [0.05, 0.1, 0.16][+save.assist], 900); J.lead = tg;
   if (held("fire") && J.gc <= 0 && !dead) { J.gc = 0.07; let dir = aim; if (tg) dir = tg.pos.clone(), dir.y += tg.T.gnd ? tg.type === "gen" ? 22 : 3 : 0, dir.sub(from).normalize(); const R = shootRay(from, dir, 1000, false, 0.004), h = R.hits[0], end = from.clone().addScaledVector(dir, h ? h.t : R.w ? R.w.t : 900); G.fired++; if (h) { G.hit++; hurtEnt(h.e, 17 * (h.m || 1), h.k, { mine: true }); sfx("hitm"); FX.sparks(end, 7, null, "#ffc860", 24); FX.ember(end, "#ffb050", 4, 0.12); } else if (R.w) FX.dust(end, 3, UP, "#b8a888", 6); J.side = -(J.side || 1); const a = v1.set(J.side * 1.5, -0.3, -3).applyMatrix4(J.m.matrixWorld).clone(); FX.tracer(a, end, "#ffd890", 0.22); sfx("smg", null, 0.45); rumble(0.12, 0.3, 60); }
   /* rakete z zaklepom */
   J.mis = Math.min(6, (J.mis ?? 6) + dt / 3.2); const cand = nearestAir(f, 0.24, 950); if (cand !== J.cand) { J.cand = cand; J.lk = 0; } if (cand) { const o = J.lk; J.lk += dt; if (o < 0.75 && J.lk >= 0.75) sfx("locked"); else if (J.lk < 0.75 && Math.floor(o * 7) !== Math.floor(J.lk * 7)) sfx("lock"); }
@@ -254,7 +254,7 @@ function fire() {
   const ads = VM.ads, o = camera.position.clone(), base = fwd(P.yaw, P.pitch), mz = v1.set(lerp(0.2, 0, ads), lerp(-0.17, -0.06, ads), W.muz - 0.35).applyMatrix4(camera.matrixWorld).clone();
   if (P.w !== "pistol") { FX.flash(mz, W.beam || "#ffc070", W.beam ? 18 : 26, 0.07, 10); if (!W.beam) FX.ember(mz, "#ffc070", 0.28, 0.045); } if (!W.beam && P.w !== "pistol" && Math.random() < 0.6) FX.puff(mz, "#bbb", 0.18, 0.5, 0.5, 0.25);
   const mv = Math.hypot(P.vel.x, P.vel.z) * 0.0025, spr = (W.spr * lerp(1, W.scope ? 0.01 : 0.35, ads) + (P.bloom || 0) * lerp(1, 0.4, ads) + mv * lerp(1, 0.4, ads)) * (P.crouch ? 0.75 : 1);
-  if (save.assist && inp.dev !== "kb" || inp.dev === "touch") { const t = aimTarget(o, base, 0.05, 70); if (t) base.lerp(t.d, 0.75).normalize(); }
+  if (+save.assist && inp.dev !== "kb" && !shootRay(o, base, W.range || 260).hits.some((h) => h.m || h.k === "head")) { const t = aimTarget(o, base, (+save.assist > 1 ? 0.075 : 0.05) * (W.scope ? lerp(1, 0.4, ads) : 1), W.scope ? 170 : 85); if (t) base.lerp(t.d, 0.8).normalize(); }
   if (W.proj) { G.shots.push({ p: mz, v: base.clone().multiplyScalar(48), life: 5, dmg: W.dmg, from: "p", splash: 6, col: "#ffc070", len: 1.2, w: 0.16, smoke: 1 }); return; }
   let any = false; const mul = P.w === "pistol" && G.L.stealth ? 1.35 : 1;
   for (let i = 0; i < (W.pel || 1); i++) {
@@ -267,13 +267,36 @@ function fire() {
   if (any) { G.hit++; sfx("hitm"); } if (P.mag[P.w] <= 0) G.later(0.25, () => G.mode === "play" && P.mag[P.w] <= 0 && reload());
 }
 function reload() { const W = WEAPONS[P.w]; if (!P.res[P.w] && !P.mag[P.w]) { const n = P.own.slice().reverse().find((w) => w !== "rocket" && P.mag[w] + P.res[w] > 0) || "pistol"; return equip(n); } if (P.rel > 0 || P.mag[P.w] >= W.mag || !(P.res[P.w] > 0)) return; P.rel = W.rel; sfx("rel1"); }
-function aimTarget(o, f, ang, max) { let b = null, ba = ang; for (const e of G.ents) { if (!e.alive || !e.enemy) continue; const y = e.rob ? 1.35 * e.m.userData.s : e.type === "drone" ? 0 : e.type === "giant" ? (e.open ? 8 : 8.2) : 1.3; const d = V(e.pos.x - o.x, e.pos.y + y - o.y, e.pos.z - o.z), l = d.length(); if (l > max) continue; d.divideScalar(l); const a = Math.acos(clamp(d.dot(f), -1, 1)); if (a < ba && G.W.los(o, v3.set(e.pos.x, e.pos.y + y, e.pos.z))) { ba = a; b = { e, d, a, l }; } } return b; }
+const aimPts = (e) => {   // kam meriti: robot v prsi, velikan najprej v živa topova, nato v odprto jedro
+  if (e.type !== "giant") return [[0, e.rob ? 1.35 * e.m.userData.s : e.type === "drone" ? 0 : 1.3, 0, 0]];
+  const u = e.m.userData, at = (m, k) => { const w = m.getWorldPosition(V(0, 0, 0)).sub(e.pos); return [w.x, w.y, w.z, k]; }; return e.open ? [at(u.core, 9)] : [0, 1].filter((i) => e.guns[i] > 0).map((i) => at(u.guns[i], i));
+};
+function aimTarget(o, f, ang, max) { let b = null, ba = ang; for (const e of G.ents) { if (!e.alive || !e.enemy) continue; for (const [x, y, z, k] of aimPts(e)) { const d = V(e.pos.x + x - o.x, e.pos.y + y - o.y, e.pos.z + z - o.z), l = d.length(); if (l > max) continue; d.divideScalar(l); const a = Math.acos(clamp(d.dot(f), -1, 1)); if (a < ba && G.W.los(o, v3.set(e.pos.x + x, e.pos.y + y, e.pos.z + z))) { ba = a; b = { e, d, a, l, x, y, z, k }; } } } return b; }
 
+/* Pomoč pri merjenju (plošček in dotik; 1 = običajna, 2 = močna). Vrne, koliko se upočasni pogled.
+   1. ko pritisneš merjenje (LT), pogled skoči na najbližjega robota blizu sredine,
+   2. ko je robot blizu križca, se pogled upočasni in mu sledi, tudi če se premika on ali ti,
+   3. križec te nežno vleče proti njemu. */
+const bearing = (q) => { const c = camera.position, e = q.e.pos, dx = e.x + q.x - c.x, dy = e.y + q.y - c.y, dz = e.z + q.z - c.z; q.by = Math.atan2(-dx, -dz); q.bp = Math.atan2(dy, Math.hypot(dx, dz)); q.a = Math.hypot(angDiff(P.yaw, q.by) * Math.cos(P.pitch), q.bp - P.pitch); return q; };
+function aimAssist(dt, dead) {
+  const lv = +save.assist, on = lv > 0 && inp.dev !== "kb" && !P.binoc && !dead, f = () => fwd(P.yaw, P.pitch), z = clamp(camera.fov / 60, 0.3, 1), far = WEAPONS[P.w].scope ? 170 : 85;
+  P.at = (P.at || 0) - dt; if (dead || P.binoc) { P.tg = P.snap = null; P.amw = false; return 1; }
+  if (P.at <= 0) { P.at = 0.08; const o = P.tg, t = aimTarget(camera.position, f(), 0.15 * z, far); P.tg = t; if (t && o && o.e === t.e && o.k === t.k) { t.by = o.by; t.bp = o.bp; } else if (t) bearing(t); }
+  if (!on) { P.snap = null; if (P.tg) bearing(P.tg); return 1; }
+  const am = held("aim") && P.rel <= 0; if (am && !P.amw) { P.snap = aimTarget(camera.position, f(), lv > 1 ? 0.42 : 0.26, far); P.snT = 0.28; } P.amw = am;
+  if (!held("aim")) P.snap = null;
+  if (P.snap) {
+    P.snT -= dt; const q = bearing(P.snap); if (!q.e.alive || P.snT <= 0) P.snap = null; else { const w = 1 - Math.exp(-17 * dt); P.yaw += angDiff(P.yaw, q.by) * w; P.pitch += (q.bp - P.pitch) * w; P.tg = q; return 0.25; }
+  }
+  const q = P.tg; if (!q || !q.e.alive) return 1; const oy = q.by, op = q.bp; bearing(q); const n = clamp(1.25 - q.a / (0.12 * z), 0, 1), ads = VM.ads > 0.5; if (!n) return 1;
+  const busy = Math.abs(inp.lx) + Math.abs(inp.ly) + Math.abs(inp.mx) + Math.abs(inp.my) > 0.002 || held("fire") || ads, fol = (lv > 1 ? 0.9 : 0.6) * n;
+  if (busy) { P.yaw += clamp(angDiff(oy, q.by), -0.1, 0.1) * fol; P.pitch += clamp(q.bp - op, -0.1, 0.1) * fol; const s = (ads ? 3.4 : 1.8) * (lv > 1 ? 1.7 : 1) * n * dt; P.yaw += angDiff(P.yaw, q.by) * s; P.pitch += (q.bp - P.pitch) * s; }
+  return 1 - n * (lv > 1 ? 0.62 : 0.5);
+}
 function stepFoot(dt) {
   const W = G.W, dead = G.dead > 0, we = WEAPONS[P.w]; P.cool = (P.cool || 0) - dt; P.bloom = Math.max(0, (P.bloom || 0) - dt * 0.09);
   /* pogled */
-  let k = camera.fov / 72; if (P.binoc) k *= 0.9; P.at = (P.at || 0) - dt; if (P.at <= 0) { P.at = 0.08; P.tg = !dead && !P.binoc ? aimTarget(camera.position, fwd(P.yaw, P.pitch), 0.13, 75) : null; }
-  if (P.tg && inp.dev !== "kb" && save.assist) { const q = P.tg; if (q.a < 0.07) k *= 0.55; if (Math.abs(inp.lx) + Math.abs(inp.ly) + Math.abs(inp.mx) > 0.002) { const dy = angDiff(P.yaw, Math.atan2(-q.d.x, -q.d.z)), dp = Math.asin(q.d.y) - P.pitch, s = (VM.ads > 0.5 ? 2.6 : 1.3) * dt; if (Math.abs(dy) < 0.13) { P.yaw += dy * s; P.pitch += dp * s; } } }
+  let k = camera.fov / 72; if (P.binoc) k *= 0.9; if (inp.dev === "pad" && VM.ads > 0.5) k *= 0.8; k *= aimAssist(dt, dead);
   if (!dead) { P.yaw -= inp.lx * k; P.pitch = clamp(P.pitch - inp.ly * k, -1.5, 1.5); } if (P.rcl > 0) { const q = P.rcl * Math.min(1, dt * 7); P.rcl -= q; P.pitch -= q * 0.4; }
   /* premik */
   if (hit("crouch") && !dead && !(P.crouch && W.hits(P.pos.x, P.pos.y, P.pos.z, 0.34, 1.75))) P.crouch = !P.crouch; const aiming = held("aim") && !P.binoc && P.rel <= 0 && !dead; if (P.crouch && (P.sprint || hit("jump")) && !W.hits(P.pos.x, P.pos.y, P.pos.z, 0.34, 1.75)) P.crouch = false;
@@ -396,7 +419,7 @@ function home() {
   });
 }
 function settings(back, f) {
-  const yn = (v) => (v ? tr("DA", "YES") : tr("NE", "NO")); Menu.show(`<h2>${tr("Nastavitve", "Settings")}</h2><button data-a="d">${tr("Težavnost", "Difficulty")}: <b>${DIFF[save.diff].n}</b></button><button data-a="s">${tr("Občutljivost pogleda", "Look sensitivity")}: <b>${save.sens}</b> / 10</button><button data-a="i">${tr("Obrni gor–dol", "Invert up–down")}: <b>${yn(save.inv)}</b></button><button data-a="h">${tr("Pomoč pri merjenju", "Aim assist")}: <b>${yn(save.assist)}</b></button><button data-a="v">${tr("Glasnost", "Volume")}: <b>${save.vol}</b> / 10</button><button data-a="m">${tr("Glasba", "Music")}: <b>${yn(save.music)}</b></button><button class="pri" data-a="b">${tr("Nazaj", "Back")}</button>`, (a) => { if (a === "b") return back(); if (a === "d") save.diff = (save.diff + 1) % 3; if (a === "s") save.sens = save.sens % 10 + 1; if (a === "i") save.inv = !save.inv; if (a === "h") save.assist = !save.assist; if (a === "v") { save.vol = (save.vol + 1) % 11; setVol(); } if (a === "m") save.music = !save.music; store(); settings(back, a); }, back);
+  const yn = (v) => (v ? tr("DA", "YES") : tr("NE", "NO")); Menu.show(`<h2>${tr("Nastavitve", "Settings")}</h2><button data-a="d">${tr("Težavnost", "Difficulty")}: <b>${DIFF[save.diff].n}</b></button><button data-a="s">${tr("Občutljivost pogleda", "Look sensitivity")}: <b>${save.sens}</b> / 10</button><button data-a="i">${tr("Obrni gor–dol", "Invert up–down")}: <b>${yn(save.inv)}</b></button><button data-a="h">${tr("Pomoč pri merjenju", "Aim assist")}: <b>${[tr("NE", "OFF"), tr("običajna", "normal"), tr("močna", "strong")][+save.assist]}</b><br><small style="font-weight:500;opacity:.85">${tr("Za kontroler in telefon: približno pomeri proti robotu in drži LT (🎯). Pogled skoči nanj in mu sledi. Rdeč okvir pokaže, koga držiš.", "For controller and phone: look roughly at a robot and hold LT (🎯). The view snaps to it and follows. A red frame shows your target.")}</small></button><button data-a="v">${tr("Glasnost", "Volume")}: <b>${save.vol}</b> / 10</button><button data-a="m">${tr("Glasba", "Music")}: <b>${yn(save.music)}</b></button><button class="pri" data-a="b">${tr("Nazaj", "Back")}</button>`, (a) => { if (a === "b") return back(); if (a === "d") save.diff = (save.diff + 1) % 3; if (a === "s") save.sens = save.sens % 10 + 1; if (a === "i") save.inv = !save.inv; if (a === "h") save.assist = (+save.assist + 1) % 3; if (a === "v") { save.vol = (save.vol + 1) % 11; setVol(); } if (a === "m") save.music = !save.music; store(); settings(back, a); }, back);
   Menu.focus(document.querySelector(`#ui-overlay [data-a="${f || "d"}"]`));
 }
 
@@ -406,6 +429,7 @@ function settings(back, f) {
 function marks() {
   const out = [], s = G.L.steps[G.si], air = G.L.air; const eye = air ? J.pos : P.pos; if (s && s.marks) for (const p of s.marks(G)) out.push({ p: p.p || p, i: p.i || "◆", c: "o", t: Math.round(eye.distanceTo(p.p || p)) + " m", edge: true });
   for (const e of G.ents) { if (!e.alive || !e.enemy) continue; const d = eye.distanceTo(e.pos); if (air) { out.push({ p: v1.copy(e.pos).setY(e.pos.y + (e.type === "gen" ? 22 : e.T.gnd ? 3 : 0)).clone(), i: e === J.cand ? (J.lk >= 0.75 ? "⌖" : "▢") : "▽", c: e === J.cand ? "l" : "e", t: e === J.cand ? Math.round(d) + " m" : "", edge: d < 900, oi: "▲" }); } else if (e.tag && d > 3) out.push({ p: V(e.pos.x, e.pos.y + (e.rob ? 2.2 * e.m.userData.s : 1.2), e.pos.z), i: "▼", c: "e", a: 0.85 }); }
+  if (!air && +save.assist && inp.dev !== "kb" && P.tg && P.tg.e.alive && !P.binoc && P.tg.a < 0.09) out.push({ p: V(P.tg.x, P.tg.y, P.tg.z).add(P.tg.e.pos), i: "", c: "a", a: P.snap || VM.ads > 0.5 ? 1 : 0.6 });
   for (const q of G.picks) if (!air && (q.k === "weapon" || q.k === "medal")) { const d = q.p.distanceTo(P.pos); if (d < 38) out.push({ p: V(q.p.x, q.p.y + 1.6, q.p.z), i: q.k === "medal" ? "🏅" : "🔫", c: "m", a: clamp(1.4 - d / 38, 0.2, 1) }); }
   return out;
 }
