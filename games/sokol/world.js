@@ -2,7 +2,7 @@
    JEKLENI SOKOL — svet: teren, nebo, voda, rastje, stavbe,
    trki in žarki (za strele in pogled sovražnikov)
    =========================================================== */
-import { THREE, TAU, LITE, lerp, clamp, smooth, V, T, M, tex, TM, Batch, scene, renderer, freeTree, wind, shaft, THRU } from "./core.js";
+import { THREE, TAU, LITE, lerp, clamp, smooth, V, T, M, tex, TM, Batch, scene, renderer, freeTree, wind, shaft, THRU, layout } from "./core.js";
 
 /* ---------- šum ---------- */
 const hash = (x, y, s) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 144665); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; };
@@ -230,8 +230,8 @@ export class World {
     pts.forEach(([x, y, z], i) => { const s = this.r(0.75, 1.3) * (kind === "grove" ? 1.9 : 1); d.position.set(x, y - 0.1, z); d.rotation.set(0, this.r(0, TAU), 0); d.scale.setScalar(s); d.updateMatrix(); const v = this.r(0.8, 1.15); col.setRGB(v, v, v * this.r(0.85, 1)); for (const im of sets) { im.setMatrixAt(i, d.matrix); im.setColorAt(i, col); } if (kind !== "bush" && kind !== "fern") this.solid(x - 0.28, y - 1, z - 0.28, x + 0.28, y + 5 * s, z + 0.28); });
   }
   /* trava, ki se premika z igralcem in valovi v vetru: visoki šopi, gosta kratka trava pod nogami in cvetlice */
-  grass(n, cols, minY = 1.8, R = 34) {
-    this.windU = { value: 0 }; this.grs = [];
+  grass(n, cols, minY = 1.8, R = 34, v = 0) {
+    if (!v) { this.windU = { value: 0 }; this.grs = []; this.grA = [n, cols, minY, R]; } this._v = v;
     this.grassLayer("t", LITE ? n * 0.3 | 0 : n * 1.7 | 0, cols, minY, R);
     if (!LITE) { this.grassLayer("s", n * 2.6 | 0, cols, minY, 17); this.grassLayer("f", n * 0.09 | 0, cols, minY, 30); }
   }
@@ -250,10 +250,11 @@ export class World {
       s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("gl_FrontFacing ? 1.0 : - 1.0", "1.0")).replace("#include <lights_fragment_end>", THRU(".2"));
     }; mat.customProgramCacheKey = () => "grass" + kind + R;
     const im = new THREE.InstancedMesh(g, mat, n); im.receiveShadow = true; im.frustumCulled = false; this.root.add(im);
-    this.grs.push({ im, R, minY, kind, p: new Float32Array(n * 2).map(() => this.r(-R, R)), a: new Float32Array(n).map(() => this.r(0, TAU)), init: false, cx: 1e9, cz: 1e9 });
+    this.grs.push({ v: this._v, n, im, R, minY, kind, p: new Float32Array(n * 2).map(() => this.r(-R, R)), a: new Float32Array(n).map(() => this.r(0, TAU)), init: false, cx: 1e9, cz: 1e9 });
   }
-  stepGrass(cx, cz) {
+  stepGrass(cx, cz, v = 0) {
     if (this.grs) for (const G of this.grs) {
+      G.im.visible = G.v === v; if (G.v !== v) continue; G.im.count = layout.n > 1 ? G.n * 0.62 | 0 : G.n;
       if (Math.hypot(cx - G.cx, cz - G.cz) < 2) continue; G.cx = cx; G.cz = cz; const R = G.R, D = 2 * R, d = this._d || (this._d = new THREE.Object3D());
       for (let i = 0; i < G.a.length; i++) {
         let x = G.p[i * 2], z = G.p[i * 2 + 1], ch = !G.init; const nx = x + Math.round((cx - x) / D) * D, nz = z + Math.round((cz - z) / D) * D; if (nx !== x || nz !== z) ch = true; if (!ch) continue; G.p[i * 2] = x = nx; G.p[i * 2 + 1] = z = nz;
@@ -264,21 +265,27 @@ export class World {
     }
   }
   /* sneg / pepel v zraku */
-  flakes(n, color, size, vy) { if (LITE) n = n / 2 | 0; const p = new Float32Array(n * 3).map((_, i) => (i % 3 === 1 ? this.r(0, 16) : this.r(-22, 22))), g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color, size, map: T.dot, transparent: true, depthWrite: false, opacity: 0.85 })); m.frustumCulled = false; this.root.add(m); this.fl = { m, p, vy }; }
+  flakes(n, color, size, vy, v = 0) { const n0 = n; if (LITE) n = n / 2 | 0; const p = new Float32Array(n * 3).map((_, i) => (i % 3 === 1 ? this.r(0, 16) : this.r(-22, 22))), g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color, size, map: T.dot, transparent: true, depthWrite: false, opacity: 0.85 })); m.frustumCulled = false; this.root.add(m); if (!v) { this.fls = []; this.flA = [n0, color, size, vy]; } this.fls.push({ m, p, vy, v }); }
+  /* drugi igralec ima svojo travo in snežinke okoli sebe */
+  addView() { if (this.two) return; this.two = true; if (this.grs) this.grass(...this.grA, 1); if (this.fls) this.flakes(...this.flA, 1); }
 
   finish() { this.stat = this.b.build(); this.stat.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); this.root.add(this.stat); this.b = new Batch(); }
   addLate(batch) { const g = batch.build(); this.root.add(g); return g; }
-  update(dt, cam, focus) {
-    this.time += dt; wind.value = this.time; skyMat.uniforms.time.value = this.time; sky.position.copy(cam.position); waterN.offset.set(this.time * 0.012, this.time * 0.008); if (this.windU) this.windU.value = this.time;
+  tick(dt) { this.time += dt; this.dt = dt; wind.value = this.time; skyMat.uniforms.time.value = this.time; waterN.offset.set(this.time * 0.012, this.time * 0.008); if (this.windU) this.windU.value = this.time; this.farT = (this.farT ?? 0) - dt; }
+  /* priprava za pogled i: nebo, sence, trava in luči okoli igralca. other = položaj soigralca: če sta blizu, si delita senčno mapo. */
+  view(i, cam, focus, other) {
+    const dt = this.dt || 0; sky.position.copy(cam.position);
     const R = this.shadowR, c = sun.shadow.camera; if (c.right !== R) { c.left = c.bottom = -R; c.right = c.top = R; c.near = 1; c.far = R * 7; c.updateProjectionMatrix(); }
-    const tx = 2 * R / sun.shadow.mapSize.x * 4, fx = Math.round(focus.x / tx) * tx, fy = Math.round(focus.y / tx) * tx, fz = Math.round(focus.z / tx) * tx; sun.target.position.set(fx, fy, fz); sun.position.copy(this.sunDir).multiplyScalar(R * 3).add(sun.target.position);
-    if (sunFar) {   /* daljne sence: osvežijo se petkrat na sekundo */
-      const F = this.size > 1000 ? 480 : R * 4, e = sunFar.shadow, k = e.camera; this.farT = (this.farT ?? 0) - dt;
-      if (this.farT <= 0) { this.farT = 0.2; if (k.right !== F) { k.left = k.bottom = -F; k.right = k.top = F; k.near = 1; k.far = F * 5; k.updateProjectionMatrix(); } const q = 2 * F / 2048 * 8; sunFar.target.position.set(Math.round(focus.x / q) * q, Math.round(focus.y / q) * q, Math.round(focus.z / q) * q); sunFar.position.copy(this.sunDir).multiplyScalar(F * 2).add(sunFar.target.position); e.needsUpdate = true; }
+    const near = other && focus.distanceTo(other) < R * 0.5, F = this.size > 1000 ? 480 : R * 4, nearF = !other || focus.distanceTo(other) < F * 0.7; const m0 = other ? focus.clone().add(other).multiplyScalar(0.5) : focus, f0 = near ? m0 : focus;
+    sun.shadow.autoUpdate = false; if (!(near && i > 0)) {
+      const tx = 2 * R / sun.shadow.mapSize.x * 4, fx = Math.round(f0.x / tx) * tx, fy = Math.round(f0.y / tx) * tx, fz = Math.round(f0.z / tx) * tx; sun.target.position.set(fx, fy, fz); sun.position.copy(this.sunDir).multiplyScalar(R * 3).add(sun.target.position); sun.shadow.needsUpdate = true; }
+    if (sunFar) {   /* daljne sence: osvežijo se petkrat na sekundo (če sta igralca daleč narazen, za vsakega posebej) */
+      const e = sunFar.shadow, k = e.camera, f = nearF ? m0 : focus;
+      if (nearF ? this.farT <= 0 && i === 0 : true) { if (nearF) this.farT = 0.2; if (k.right !== F) { k.left = k.bottom = -F; k.right = k.top = F; k.near = 1; k.far = F * 5; k.updateProjectionMatrix(); } const q = 2 * F / 2048 * 8; sunFar.target.position.set(Math.round(f.x / q) * q, Math.round(f.y / q) * q, Math.round(f.z / q) * q); sunFar.position.copy(this.sunDir).multiplyScalar(F * 2).add(sunFar.target.position); e.needsUpdate = true; }
     }
-    this.stepGrass(focus.x, focus.z);
+    this.stepGrass(focus.x, focus.z, i);
     if (this.lampOn) { const ls = this.lamps.map((l) => [l, l.p.distanceToSquared(focus)]).sort((a, b) => a[1] - b[1]); lampLights.forEach((L, i) => { const l = ls[i]; if (l && l[1] < 2500) { L.position.copy(l[0].p); L.color.set(l[0].c); L.intensity = 38 * l[0].i * clamp(2 - l[1] / 1250, 0, 1); } else L.intensity = 0; }); }
-    if (this.fl) { const { m, p, vy } = this.fl; m.position.set(cam.position.x, cam.position.y - 6, cam.position.z); const ddx = (this._fx ?? cam.position.x) - cam.position.x, ddz = (this._fz ?? cam.position.z) - cam.position.z; this._fx = cam.position.x; this._fz = cam.position.z; for (let i = 0; i < p.length; i += 3) { p[i] += Math.sin(this.time + i) * 0.4 * dt + ddx + 0.6 * dt; p[i + 1] += vy * dt; p[i + 2] += Math.cos(this.time * 0.8 + i) * 0.4 * dt + ddz; if (p[i + 1] < 0) p[i + 1] += 16; if (p[i + 1] > 16) p[i + 1] -= 16; if (p[i] > 22) p[i] -= 44; if (p[i] < -22) p[i] += 44; if (p[i + 2] > 22) p[i + 2] -= 44; if (p[i + 2] < -22) p[i + 2] += 44; } m.geometry.attributes.position.needsUpdate = true; }
+    if (this.fls) for (const fl of this.fls) { const { m, p, vy } = fl; m.visible = fl.v === i; if (fl.v !== i) continue; m.position.set(cam.position.x, cam.position.y - 6, cam.position.z); const ddx = (fl.x ?? cam.position.x) - cam.position.x, ddz = (fl.z ?? cam.position.z) - cam.position.z; fl.x = cam.position.x; fl.z = cam.position.z; for (let j = 0; j < p.length; j += 3) { p[j] += Math.sin(this.time + j) * 0.4 * dt + ddx + 0.6 * dt; p[j + 1] += vy * dt; p[j + 2] += Math.cos(this.time * 0.8 + j) * 0.4 * dt + ddz; if (p[j + 1] < 0) p[j + 1] += 16; if (p[j + 1] > 16) p[j + 1] -= 16; if (p[j] > 22) p[j] -= 44; if (p[j] < -22) p[j] += 44; if (p[j + 2] > 22) p[j + 2] -= 44; if (p[j + 2] < -22) p[j + 2] += 44; } m.geometry.attributes.position.needsUpdate = true; }
   }
   dispose() { if (this.shoreT) this.shoreT.dispose(); scene.remove(this.root); freeTree(this.root); lampLights.forEach((l) => (l.intensity = 0)); }
 }

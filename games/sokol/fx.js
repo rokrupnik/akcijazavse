@@ -2,7 +2,7 @@
    JEKLENI SOKOL — učinki: dim, iskre, sledi strel, razbitine,
    eksplozije, luknje v stenah
    =========================================================== */
-import { THREE, TAU, LITE, rnd, pick, clamp, V, T, M, scene, camera, sfx, rumble } from "./core.js";
+import { THREE, TAU, LITE, rnd, pick, clamp, V, T, M, scene, views, layout, sfx, rumble, cur } from "./core.js";
 
 const root = new THREE.Group(); scene.add(root);
 class Parts {
@@ -15,8 +15,7 @@ class Parts {
     this.m = new THREE.Points(g, m); this.m.frustumCulled = false; this.m.renderOrder = add ? 6 : 5; root.add(this.m); this.tc = new THREE.Color();
   }
   add(p, v, life, s0, s1, col, a = 1, k = 1, grav = 0, drag = 0) { const o = this.o[this.i]; this.i = (this.i + 1) % this.n; this.tc.set(col); o.x = p.x; o.y = p.y; o.z = p.z; o.vx = v.x; o.vy = v.y; o.vz = v.z; o.l = o.m = life; o.s0 = s0; o.s1 = s1; o.r = this.tc.r * k; o.g = this.tc.g * k; o.b = this.tc.b * k; o.a = a; o.gr = grav; o.dr = drag; }
-  step(dt, h) {
-    this.m.material.uniforms.h.value = h * 0.5;
+  step(dt) {
     for (let i = 0; i < this.n; i++) { const o = this.o[i]; if (o.l <= 0) { if (this.s[i]) this.s[i] = 0, this.c[i * 4 + 3] = 0; continue; } o.l -= dt; const q = Math.exp(-o.dr * dt); o.vx *= q; o.vy = o.vy * q - o.gr * dt; o.vz *= q; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const k = Math.max(0, 1 - o.l / o.m);
       this.p[i * 3] = o.x; this.p[i * 3 + 1] = o.y; this.p[i * 3 + 2] = o.z; this.s[i] = o.s0 + (o.s1 - o.s0) * Math.sqrt(k); this.c[i * 4] = o.r; this.c[i * 4 + 1] = o.g; this.c[i * 4 + 2] = o.b; this.c[i * 4 + 3] = o.a * (1 - k) * Math.min(1, k * 12 + 0.3); }
     const a = this.m.geometry.attributes; a.position.needsUpdate = a.col.needsUpdate = a.size.needsUpdate = true;
@@ -27,7 +26,7 @@ const O = V(0, 0, 0), t1 = V(0, 0, 0), t2 = V(0, 0, 0), Z = V(0, 0, 1), qd = new
 const rv = (s, up = 0) => { const a = rnd(0, TAU), y = rnd(-1, 1), r = Math.sqrt(1 - y * y), k = s * rnd(0.3, 1); return t1.set(Math.cos(a) * r * k, y * k + up, Math.sin(a) * r * k); };
 
 /* sledi / žarki: raztegnjeni kvadri */
-const NL = 260, lineM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), NL);
+const NL = 420, lineM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), NL);
 lineM.frustumCulled = false; lineM.renderOrder = 7; root.add(lineM); for (let i = 0; i < NL; i++) lineM.setColorAt(i, cd.set("#fff")); let nl = 0; const streaks = [];
 /* izriši črto samo za to sličico */
 export function line(p, d, len, w, col, k = 1) { if (nl >= NL) return; qd.setFromUnitVectors(Z, d); md.compose(t2.copy(p).addScaledVector(d, len / 2), qd, t1.set(w, w, len)); lineM.setMatrixAt(nl, md); cd.set(col).multiplyScalar(k); lineM.setColorAt(nl++, cd); }
@@ -48,8 +47,9 @@ export function debris(p, n, cols, sp = 6, s = 0.16) { for (let i = 0; i < n; i+
 const NH = 70, holes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshBasicMaterial({ map: T.dot, color: "#0c0c0c", transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }), NH); holes.frustumCulled = false; root.add(holes); let hi = 0; md.makeScale(0, 0, 0); for (let i = 0; i < NH; i++) holes.setMatrixAt(i, md);
 export function hole(p, n, s = 1) { hi = (hi + 1) % NH; qd.setFromUnitVectors(Z, n); md.compose(t2.copy(p).addScaledVector(n, 0.012), qd, t1.set(s, s, s)); holes.setMatrixAt(hi, md); holes.instanceMatrix.needsUpdate = true; }
 
-export const cam = { shake: 0 };
-export function shakeAt(p, k) { const d = camera.position.distanceTo(p), v = k / (1 + d * 0.12); cam.shake = Math.min(1.2, cam.shake + v); if (v > 0.12) rumble(v, v * 0.8, 180 + v * 200); }
+/* tresenje kamere: vsak igralec ima svoje */
+export const cam = { get shake() { return views[cur].shake; }, set shake(v) { views[cur].shake = v; } };
+export function shakeAt(p, k) { for (let i = 0; i < layout.n; i++) { const w = views[i], d = w.cam.position.distanceTo(p), v = k / (1 + d * 0.12); w.shake = Math.min(1.2, w.shake + v); if (v > 0.12) rumble(v, v * 0.8, 180 + v * 200, w.inp); } }
 export function sparks(p, n, dir, col = "#ffc860", sp = 5) { for (let i = 0; i < n; i++) { const v = rv(sp); if (dir) v.addScaledVector(dir, sp * 0.7); fire.add(p, v, rnd(0.15, 0.45), 0.07, 0.02, col, 1, 4, 12, 1); } }
 export function dust(p, n, dir, col = "#b8a888", s = 0.5) { for (let i = 0; i < n; i++) { const v = rv(1.2, 0.5); if (dir) v.addScaledVector(dir, 1.5); smoke.add(p, v, rnd(0.4, 0.9), s * 0.3, s * rnd(1, 1.8), col, 0.55, 1, 0, 2.5); } }
 export function puff(p, col = "#777", s = 0.8, life = 1.2, up = 0.8, a = 0.5) { smoke.add(p, rv(0.5, up), life, s * 0.4, s * 1.8, col, a, 1, 0, 0.6); }
@@ -62,14 +62,16 @@ export function boom(p, s = 1, o = {}) {
   for (let i = 0; i < 13; i++) smoke.add(t2.copy(p).add(rv(0.8 * s)), rv(2.6 * s, 1.8), rnd(1.2, 2.6), 1.4 * s, 4.4 * s, pick(["#38342f", "#4b463f", "#2a2826", "#5c564c"]), 0.72, 1, -0.4, 1.4);
   if (o.debris) debris(p, 14, o.debris, 9 * Math.sqrt(s), 0.16 * s);
 }
-export function step(dt, W, h) {
-  smoke.step(dt, h); fire.step(dt, h);
+/* višina pogleda v pikah: velikost delcev */
+export function px(h) { for (const p of [smoke, fire]) p.m.material.uniforms.h.value = h * 0.5; }
+export function step(dt, W) {
+  smoke.step(dt); fire.step(dt);
   for (let i = streaks.length - 1; i >= 0; i--) { const s = streaks[i]; s.t += dt; if (s.k) { if (s.t > s.life) { streaks.splice(i, 1); continue; } line(s.p, s.d, s.l, s.w * (1 - s.t / s.life * 0.7), s.col, 3.5 * (1 - s.t / s.life)); } else { const a = s.t * 260 - 3; if (a > s.l) { streaks.splice(i, 1); continue; } const b = Math.max(0, a); line(t2.copy(s.p).addScaledVector(s.d, b).clone(), s.d, Math.min(7, s.l - b), s.w, s.col, 3); } }
   for (const l of lights) if (l.intensity > 0) l.intensity = Math.max(0, l.intensity - l.userData.d * dt);
   for (const r of rings) if (r.visible) { const u = r.userData; u.t += dt / u.dur; if (u.t >= 1) r.visible = false; else { r.scale.setScalar(u.size * 2 * Math.sqrt(u.t)); r.material.opacity = 1 - u.t; } }
   for (let i = 0; i < ND; i++) { const o = DB[i]; if (o.l <= 0) continue; o.l -= dt; o.vy -= 16 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.a += o.w * dt; o.b += o.w * 0.7 * dt; const g = W ? W.H(o.x, o.z) + 0.05 : -1e9; if (o.y < g) { o.y = g; o.vy = Math.abs(o.vy) * 0.35; o.vx *= 0.6; o.vz *= 0.6; o.w *= 0.5; } const k = clamp(o.l * 2, 0, 1); md.compose(t2.set(o.x, o.y, o.z), dq.setFromEuler(de.set(o.a, o.b, 0)), t1.set(o.sx * k, o.sy * k, o.sz * k)); deb.setMatrixAt(i, md); }
-  deb.instanceMatrix.needsUpdate = true; cam.shake = Math.max(0, cam.shake - dt * 2.2 * (0.4 + cam.shake));
+  deb.instanceMatrix.needsUpdate = true; for (const w of views) w.shake = Math.max(0, w.shake - dt * 2.2 * (0.4 + w.shake));
 }
 /* črte se zbirajo skozi sličico; na koncu jih pošljemo na grafično */
 export function flush() { lineM.count = nl; lineM.instanceMatrix.needsUpdate = true; lineM.instanceColor.needsUpdate = true; nl = 0; }
-export function clearFx() { streaks.length = 0; for (const p of [smoke, fire]) p.o.forEach((o) => (o.l = 0)); DB.forEach((o, i) => { o.l = 0; md.makeScale(0, 0, 0); deb.setMatrixAt(i, md); }); md.makeScale(0, 0, 0); for (let i = 0; i < NH; i++) holes.setMatrixAt(i, md); holes.instanceMatrix.needsUpdate = true; lights.forEach((l) => (l.intensity = 0)); rings.forEach((r) => (r.visible = false)); cam.shake = 0; }
+export function clearFx() { streaks.length = 0; for (const p of [smoke, fire]) p.o.forEach((o) => (o.l = 0)); DB.forEach((o, i) => { o.l = 0; md.makeScale(0, 0, 0); deb.setMatrixAt(i, md); }); md.makeScale(0, 0, 0); for (let i = 0; i < NH; i++) holes.setMatrixAt(i, md); holes.instanceMatrix.needsUpdate = true; lights.forEach((l) => (l.intensity = 0)); rings.forEach((r) => (r.visible = false)); views.forEach((w) => (w.shake = 0)); }

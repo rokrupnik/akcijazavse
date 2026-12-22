@@ -22,7 +22,7 @@ export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /* ---------- nastavitve + napredek (assist: 0 brez, 1 običajna, 2 močna) ---------- */
 const KEY = "azv-sokol";
-export const save = Object.assign({ diff: 1, sens: 5, inv: false, vol: 7, music: true, assist: 2, owned: ["pistol"], done: {}, best: 0 }, (() => {
+export const save = Object.assign({ diff: 1, sens: 5, inv: false, vol: 7, music: true, assist: 2, owned: ["pistol"], done: {}, best: 0, best2: 0, split: "lr", p2: { sens: 5, inv: false, assist: 2 } }, (() => {
   try { const s = JSON.parse(localStorage.getItem(KEY)) || {}; if (s.assist === true) s.assist = 2; else if (s.assist === false) s.assist = 0; return s; } catch (e) { return {}; }
 })());
 export function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
@@ -54,8 +54,25 @@ export const renderer = new THREE.WebGLRenderer({ canvas, antialias: LITE, power
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 export const scene = new THREE.Scene();
-export const camera = new THREE.PerspectiveCamera(72, 16 / 9, 0.06, 4000);
-scene.add(camera);
+/* POGLEDI: en igralec = en pogled, dva igralca = razdeljen zaslon. "camera" in "inp" sta vedno od trenutnega igralca (useView). */
+const mkCam = () => { const c = new THREE.PerspectiveCamera(72, 16 / 9, 0.06, 4000); scene.add(c); return c; };
+export const views = [0, 1].map((i) => ({ i, cam: mkCam(), inp: null, shake: 0 }));
+export let camera = views[0].cam, cur = 0;
+export const layout = { n: 1, o: "lr" };   // n = število pogledov na zaslonu, o = lr (levo–desno) ali tb (zgoraj–spodaj)
+export function useView(i) { cur = i; camera = views[i].cam; if (views[i].inp) inp = views[i].inp; }
+/* samodejno znižana kakovost pri dveh igralcih ne sme ostati, ko spet igra eden */
+const qual = {}, suns = (f) => scene.traverse((l) => { if (l.isDirectionalLight && l.castShadow) f(l); });
+export function setLayout(n, o = layout.o) {
+  if (n === layout.n && o === layout.o) return;
+  if (n !== layout.n) {
+    const k = qual[layout.n] = { q: post.q, on: post.on, m: new Map() }; suns((l) => k.m.set(l, l.shadow.mapSize.x)); const b = qual[n]; slowT = okT = 0;
+    if (b) { post.q = b.q; post.on = b.on; suns((l) => { const s = b.m.get(l); if (s && s !== l.shadow.mapSize.x) { l.shadow.mapSize.set(s, s); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } l.shadow.needsUpdate = true; } }); }
+  }
+  layout.n = n; layout.o = o; resize();
+}
+/* del platna za pogled i v deležih: x, y (od zgoraj), širina, višina */
+export const paneRect = (i) => (layout.n < 2 ? [0, 0, 1, 1] : layout.o === "lr" ? [i / 2, 0, 0.5, 1] : [0, i / 2, 1, 0.5]);
+export const viewPx = () => renderer.domElement.height * paneRect(0)[3];
 
 const FSV = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
 const fsMat = (u, f) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: FSV, fragmentShader: f, depthTest: false, depthWrite: false });
@@ -67,30 +84,31 @@ const post = {
   blur: fsMat({ t: { value: null }, d: { value: new THREE.Vector2() } }, `varying vec2 vUv; uniform sampler2D t; uniform vec2 d;
     void main(){ vec3 c = texture2D(t,vUv).rgb*.227; c += (texture2D(t,vUv+d*1.385).rgb+texture2D(t,vUv-d*1.385).rgb)*.316; c += (texture2D(t,vUv+d*3.231).rgb+texture2D(t,vUv-d*3.231).rgb)*.0703; gl_FragColor = vec4(c,1.0); }`),
   /* senčenje v kotih in stikih (SSAO) iz globine; orožje v roki (d < 0.05) in nebo izpustimo */
+  /* textureLod: Direct3D (Windows) v zankah ne mara samodejne izbire nivoja teksture */
   ao: fsMat({ d: { value: null }, px: { value: new THREE.Vector2() }, tn: { value: new THREE.Vector2() }, nf: { value: new THREE.Vector2() } }, `varying vec2 vUv; uniform sampler2D d; uniform vec2 px, tn, nf;
-    float lz(vec2 u){ float k = texture2D(d,u).r; return nf.x*nf.y/(nf.y-(nf.y-nf.x)*k); }
+    float lz(vec2 u){ float k = textureLod(d,u,0.).r; return nf.x*nf.y/(nf.y-(nf.y-nf.x)*k); }
     vec2 sn(vec2 u){ return (floor(u/px)+.5)*px; }   /* vedno sredina pike: na meji dveh pik so na 4K zaslonu nastale črne vodoravne črte */
     vec3 at(vec2 u){ float z = lz(u); return vec3((u*2.-1.)*tn*z, -z); }
-    void main(){ vec2 c = sn(vUv+px*.25); float k = texture2D(d,c).r; if(k < .05 || k > .99999){ gl_FragColor = vec4(1.); return; }
+    void main(){ vec2 c = sn(vUv+px*.25); float k = textureLod(d,c,0.).r; if(k < .05 || k > .99999){ gl_FragColor = vec4(1.); return; }
       vec3 p = at(c); float z = -p.z; if(z > 130.){ gl_FragColor = vec4(1.); return; }
       vec3 l = p-at(c-vec2(px.x,0.)), r = at(c+vec2(px.x,0.))-p, b = p-at(c-vec2(0.,px.y)), t = at(c+vec2(0.,px.y))-p;
       vec3 n = normalize(cross(abs(l.z)<abs(r.z)?l:r, abs(b.z)<abs(t.z)?b:t));
       float a0 = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))))*6.2832, R = 1.1, s = 0.; vec2 sr = min(vec2(R/z)*.5/tn, vec2(.16));
-      for(int i=0;i<16;i++){ float f = (float(i)+.5)/16., a = a0+float(i)*2.39996; vec2 u = sn(c+vec2(cos(a),sin(a))*sr*f); float ku = texture2D(d,u).r; if(ku < .05) continue; vec3 v = at(u)-p; float vv = dot(v,v); s += max(0., dot(n,v)-.012*z*.25-.015)/(vv+.06)*max(0., 1.-vv/(R*R)); }
+      for(int i=0;i<16;i++){ float f = (float(i)+.5)/16., a = a0+float(i)*2.39996; vec2 u = sn(c+vec2(cos(a),sin(a))*sr*f); float ku = textureLod(d,u,0.).r; if(ku < .05) continue; vec3 v = at(u)-p; float vv = dot(v,v); s += max(0., dot(n,v)-.012*z*.25-.015)/(vv+.06)*max(0., 1.-vv/(R*R)); }
       float ao = max(1.-s*.3, .3); gl_FragColor = vec4(mix(ao, 1., smoothstep(60.,130.,z)),0.,0.,1.); }`),
   aob: fsMat({ t: { value: null }, d: { value: null }, px: { value: new THREE.Vector2() }, fp: { value: new THREE.Vector2() }, nf: { value: new THREE.Vector2() } }, `varying vec2 vUv; uniform sampler2D t, d; uniform vec2 px, fp, nf;
-    float lz(vec2 u){ float k = texture2D(d,(floor(u/fp+.25)+.5)*fp).r; return nf.x*nf.y/(nf.y-(nf.y-nf.x)*k); }
-    void main(){ float z = lz(vUv), s = 0., w = 0.; for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++){ vec2 u = vUv+vec2(float(i),float(j))*px; float k = 1./(1.+abs(lz(u)-z)*14./(1.+z*.08)); s += texture2D(t,u).r*k; w += k; } gl_FragColor = vec4(s/w,0.,0.,1.); }`),
+    float lz(vec2 u){ float k = textureLod(d,(floor(u/fp+.25)+.5)*fp,0.).r; return nf.x*nf.y/(nf.y-(nf.y-nf.x)*k); }
+    void main(){ float z = lz(vUv), s = 0., w = 0.; for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++){ vec2 u = vUv+vec2(float(i),float(j))*px; float k = 1./(1.+abs(lz(u)-z)*14./(1.+z*.08)); s += textureLod(t,u,0.).r*k; w += k; } gl_FragColor = vec4(s/w,0.,0.,1.); }`),
   /* sončni žarki med drevesi in stavbami */
   ray: fsMat({ d: { value: null }, s: { value: new THREE.Vector3() }, asp: { value: 1.7 } }, `varying vec2 vUv; uniform sampler2D d; uniform vec3 s; uniform float asp;
     void main(){ vec2 u = vUv, st = (s.xy-vUv)/36.; float j = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))), v = 0., w = 1.; u += st*j;
-      for(int i=0;i<36;i++){ vec2 q = (u-s.xy)*vec2(asp,1.); v += step(.99999, texture2D(d,clamp(u,0.,1.)).r)*exp(-dot(q,q)*7.)*w; w *= .972; u += st; } gl_FragColor = vec4(vec3(v/24.*s.z),1.); }`),
+      for(int i=0;i<36;i++){ vec2 q = (u-s.xy)*vec2(asp,1.); v += step(.99999, textureLod(d,clamp(u,0.,1.),0.).r)*exp(-dot(q,q)*7.)*w; w *= .972; u += st; } gl_FragColor = vec4(vec3(v/24.*s.z),1.); }`),
   comp: fsMat({ t: { value: null }, b1: { value: null }, b2: { value: null }, ao: { value: null }, ry: { value: null }, rc: { value: new THREE.Color() }, sp: { value: new THREE.Vector4() }, dp: { value: null }, px: { value: new THREE.Vector2() }, tm: { value: 0 }, vig: { value: 0.75 } }, `varying vec2 vUv; uniform sampler2D t, b1, b2, ao, ry, dp; uniform float vig, tm; uniform vec3 rc; uniform vec2 px; uniform vec4 sp;
     float blob(vec2 p, float r, float s){ return smoothstep(r, r*s, length(p*vec2(sp.w,1.))); }
     void main(){ vec3 c = texture2D(t,vUv).rgb; vec3 m = (texture2D(t,vUv+vec2(px.x,0.)).rgb+texture2D(t,vUv-vec2(px.x,0.)).rgb+texture2D(t,vUv+vec2(0.,px.y)).rgb+texture2D(t,vUv-vec2(0.,px.y)).rgb)*.25; c = max(c+clamp(c-m,-.12,.12)*.45, 0.);
     float a = texture2D(ao,vUv).r, lm = dot(c, vec3(.3,.59,.11)); c *= mix(vec3(a*.96,a*.98,a), vec3(1.), smoothstep(.5,2.4,lm)*.55);
     c += texture2D(b1,vUv).rgb*.4 + texture2D(b2,vUv).rgb*.5 + rc*texture2D(ry,vUv).r; vec2 q = vUv-.5;
-    if(sp.z > .3 && sp.x > -.05 && sp.x < 1.05 && sp.y > -.05 && sp.y < 1.05){ float v = 0.; for(int i=0;i<8;i++){ float a = float(i)*.785; v += step(.99999, texture2D(dp, clamp(sp.xy+vec2(cos(a)/sp.w,sin(a))*.012,0.,1.)).r); } v *= .125*smoothstep(.3,1.,sp.z);
+    if(sp.z > .3 && sp.x > -.05 && sp.x < 1.05 && sp.y > -.05 && sp.y < 1.05){ float v = 0.; for(int i=0;i<8;i++){ float a = float(i)*.785; v += step(.99999, textureLod(dp, clamp(sp.xy+vec2(cos(a)/sp.w,sin(a))*.012,0.,1.), 0.).r); } v *= .125*smoothstep(.3,1.,sp.z);
       if(v > 0.){ vec2 k = .5-sp.xy; vec3 f = vec3(.30,.20,.09)*blob(vUv-sp.xy-k*.55,.035,.6)+vec3(.07,.16,.12)*blob(vUv-sp.xy-k*1.35,.07,.75)+vec3(.10,.09,.20)*blob(vUv-sp.xy-k*1.75,.12,.88)+vec3(.20,.10,.05)*blob(vUv-sp.xy-k*2.15,.05,.5); c += (f*.55 + vec3(.5,.42,.3)*exp(-length((vUv-sp.xy)*vec2(sp.w*.35,6.))*7.)*.5)*v*rc*1.6; } }
     c *= 1.0 - dot(q,q)*vig;
     float gx = max(c.g-max(c.r,c.b), 0.); c.r += gx*.2; c.g -= gx*.13; float g = dot(c, vec3(.3,.59,.11)); c = mix(vec3(g), c, 1.08); c = mix(c*vec3(.95,.99,1.07), c*vec3(1.05,1.,.95), smoothstep(.03,.7,g));
@@ -115,13 +133,20 @@ function makeTargets(w, h) {
 export const shaft = { dir: new THREE.Vector3(0, 1, 0), col: new THREE.Color(0, 0, 0) }; const _sv = new THREE.Vector3(), _cf = new THREE.Vector3();
 export function resize() {
   const w = canvas.clientWidth || 900, h = canvas.clientHeight || 506;
-  camera.aspect = w / h; camera.updateProjectionMatrix();
-  const q = Math.min(post.q, Math.sqrt(4.6e6 / (w * h)));   // na 4K zaslonu malo manj pik, zato pa več podrobnosti in tekoča slika
+  const [, , pw, ph] = paneRect(0); for (const v of views) { v.cam.aspect = w * pw / (h * ph); v.cam.updateProjectionMatrix(); }
+  const q = Math.min(post.q, Math.sqrt((layout.n > 1 ? 3.8e6 : 4.6e6) / (w * h)));   // na 4K zaslonu malo manj pik, zato pa več podrobnosti in tekoča slika
   renderer.setPixelRatio(q); renderer.setSize(w, h, false);
-  makeTargets(Math.floor(w * q), Math.floor(h * q));
+  makeTargets(Math.floor(w * q * pw), Math.floor(h * q * ph));
 }
 function pass(m, target) { fsQuad.material = m; renderer.setRenderTarget(target); renderer.render(fsScene, fsCam); }
-export function render() {
+/* prep(i): priprava prizora za pogled i (sence, trava, orožje v roki …) */
+export function render(prep) {
+  const n = layout.n, w = canvas.clientWidth || 900, h = canvas.clientHeight || 506;
+  renderer.setScissorTest(n > 1);
+  for (let i = 0; i < n; i++) { const [x, y, pw, ph] = paneRect(i); useView(i); renderer.setViewport(x * w, (1 - y - ph) * h, pw * w, ph * h); renderer.setScissor(x * w, (1 - y - ph) * h, pw * w, ph * h); if (prep) prep(i); drawView(); }
+  if (n > 1) useView(0);
+}
+function drawView() {
   if (!post.on) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
   renderer.setRenderTarget(rt[0]); renderer.render(scene, camera);
   post.bright.uniforms.t.value = rt[0].texture; post.bright.uniforms.px.value.set(1 / rt[0].width, 1 / rt[0].height); pass(post.bright, rt[1]);
@@ -183,6 +208,7 @@ const T = {
   corr: tex(256, (x, s) => { for (let i = 0; i < s; i++) { const k = 0.5 + 0.5 * Math.sin(i / s * TAU * 8); const g = 150 + k * 90 | 0; x.fillStyle = `rgb(${g},${g},${g})`; x.fillRect(i, 0, 1, s); } x.globalAlpha = 0.16; for (let i = 0; i < 40; i++) { x.fillStyle = "#4a2a10"; x.fillRect(rnd(0, s), rnd(0, s), rnd(2, 8), rnd(8, 70)); } x.globalAlpha = 1; }),
   wood: tex(256, (x, s) => { for (let i = 0; i < 4; i++) { const g = rnd(175, 215) | 0; x.fillStyle = `rgb(${g},${g * 0.86 | 0},${g * 0.68 | 0})`; x.fillRect(0, i * 64, s, 64); x.strokeStyle = "rgba(60,35,15,.25)"; x.lineWidth = 1.5; for (let k = 0; k < 9; k++) { const y = i * 64 + rnd(4, 60); x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(80, y + rnd(-5, 5), 170, y + rnd(-5, 5), s, y); x.stroke(); } x.fillStyle = "rgba(20,10,0,.75)"; x.fillRect(0, i * 64, s, 3); } }),
   camo: tex(256, (x, s) => { x.fillStyle = "#6f7a4b"; x.fillRect(0, 0, s, s); for (const c of ["#46532f", "#8b8258", "#2f3824"]) for (let i = 0; i < 9; i++) { x.fillStyle = c; x.beginPath(); const a = rnd(0, s), b = rnd(0, s); for (let k = 0; k < 9; k++) x.lineTo(a + Math.cos(k / 9 * TAU) * rnd(12, 42), b + Math.sin(k / 9 * TAU) * rnd(8, 26)); x.fill(); } }),
+  camo2: tex(256, (x, s) => { x.fillStyle = "#c2a878"; x.fillRect(0, 0, s, s); for (const c of ["#8f6f45", "#dcc79c", "#6b5236"]) for (let i = 0; i < 9; i++) { x.fillStyle = c; x.beginPath(); const a = rnd(0, s), b = rnd(0, s); for (let k = 0; k < 9; k++) x.lineTo(a + Math.cos(k / 9 * TAU) * rnd(12, 42), b + Math.sin(k / 9 * TAU) * rnd(8, 26)); x.fill(); } }),
   bags: tex(256, (x, s) => { x.fillStyle = "#6b5a3a"; x.fillRect(0, 0, s, s); for (let j = 0; j < 4; j++) for (let i = -1; i < 3; i++) { const a = i * 100 + (j % 2) * 50, g = x.createLinearGradient(0, j * 64, 0, j * 64 + 62); g.addColorStop(0, "#cdb88a"); g.addColorStop(0.5, "#b49c6a"); g.addColorStop(1, "#7e6a42"); x.fillStyle = g; x.beginPath(); x.roundRect(a + 2, j * 64 + 2, 95, 60, 24); x.fill(); } }),
   ground: tex(512, (x, s) => { speck(x, s, "#c8c8c8", ["#fff", "#777", "#999", "#e8e8e8", "#5a5a5a"], 9000, 2.3); for (let i = 0; i < 260; i++) { const a = rnd(6, s - 6), b = rnd(6, s - 6), r = rnd(1, 3.2); x.fillStyle = "rgba(50,46,40,.45)"; x.beginPath(); x.ellipse(a + 0.8, b + 1, r * 1.2, r, 0.4, 0, TAU); x.fill(); const v = rnd(170, 250) | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.ellipse(a, b, r * 1.1, r * 0.8, rnd(0, 3), 0, TAU); x.fill(); } }),
   /* kratka trava od blizu */
@@ -208,7 +234,7 @@ const leafy = (t, o) => { t.premultiplyAlpha = true; t.needsUpdate = true; const
 
 export const M = {
   concrete: sm(T.concrete, 3), metal: sm(T.metal, 2.4, { roughness: 0.6, metalness: 0.6, rg: 0.45 }), corr: sm(T.corr, 2.6, { roughness: 0.7, metalness: 0.35, rel: 5, rg: 0.35 }),
-  wood: sm(T.wood, 1.4), camo: sm(T.camo, 3, { rel: 0 }), bags: sm(T.bags, 1.3, { rel: 5, roughness: 0.95 }),
+  wood: sm(T.wood, 1.4), camo: sm(T.camo, 3, { rel: 0 }), camo2: sm(T.camo2, 3, { rel: 0 }), bags: sm(T.bags, 1.3, { rel: 5, roughness: 0.95 }),
   leaf: leafy(T.leaf), frond: leafy(T.frond, { alphaTest: 0.35 }), needle: leafy(T.needle, { alphaTest: 0.35 }),
   vc: sm(T.wear, 0.7, { roughness: 0.78, metalness: 0.35, rel: 0.9, rg: 0.5, envMapIntensity: 0.6 }),
   cloth: sm(T.cloth, 1, { rel: 2.2, roughness: 0.92 }), rock: sm(T.rock, 1, { rel: 4, roughness: 0.96 }), bark: sm(T.bark, 1, { rel: 4, roughness: 0.95 }),
@@ -284,71 +310,94 @@ export function freeTree(root) { root.traverse((o) => { if (o.geometry && !o.use
    VNOS: Xbox plošček, tipkovnica + miška, dotik
    =========================================================== */
 const ACT = ["fire", "aim", "jump", "crouch", "use", "reload", "next", "prev", "nade", "melee", "binoc", "nv", "pause", "sprint", "ok", "back", "up", "down", "left", "right"];
-export const inp = { mx: 0, my: 0, lx: 0, ly: 0, sx: 0, sy: 0, dev: TOUCH ? "touch" : "kb", pad: null, now: {}, was: {}, slot: -1, locked: false, wantLock: false };
-const kd = {}, tch = {}; let mdx = 0, mdy = 0, wheel = 0, tdx = 0, tdy = 0;
-const KEYMAP = { fire: ["enter"], jump: [" "], crouch: ["c", "control"], use: ["e"], reload: ["r"], next: ["q"], nade: ["g"], melee: ["f", "v"], binoc: ["b"], nv: ["n"], pause: ["p", "escape"], sprint: ["shift"], ok: ["enter", " "], back: ["escape", "backspace"], up: ["arrowup", "w"], down: ["arrowdown", "s"], left: ["arrowleft", "a"], right: ["arrowright", "d"] };
+const mkInp = (src) => ({ src, mx: 0, my: 0, lx: 0, ly: 0, sx: 0, sy: 0, dx: 0, dy: 0, dev: src === "all" ? (TOUCH ? "touch" : "kb") : src === "kb" ? "kb" : "pad", pad: null, now: {}, was: {}, slot: -1, cfg: save });
+/* minp: vse naprave skupaj (meniji in igra za enega). Pri dveh igralcih ima vsak svoj sedež: "kb" ali številka kontrolerja. */
+export const minp = mkInp("all"); export let inp = minp; views[0].inp = views[1].inp = minp;
+export const ptr = { locked: false, wantLock: false, lost: false };
+export let seats = null;
+export function setSeats(l) { seats = l; views.forEach((v, i) => { if (!l) { v.inp = minp; return; } v.inp = mkInp(l[i]); v.inp.cfg = i ? save.p2 : save; for (const a of ACT) v.inp.now[a] = true; }); useView(0); }
+export function useMenu() { inp = minp; }
+export const pads = () => { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter((g) => g && g.connected && g.buttons.length >= 10); } catch (e) { return []; } };
+const kd = {}, tch = {}; let mdx = 0, mdy = 0, wheel = 0, tdx = 0, tdy = 0, kbT = -1e9, padT = -1e9, p1pad = null; const padWas = {};
+const KEYMAP = { fire: ["enter"], jump: [" "], crouch: ["c"], use: ["e"], reload: ["r"], next: ["q"], nade: ["g"], melee: ["f", "v"], binoc: ["b"], nv: ["n"], pause: ["p", "escape"], sprint: ["shift"], ok: ["enter", " "], back: ["escape", "backspace"], up: ["arrowup", "w"], down: ["arrowdown", "s"], left: ["arrowleft", "a"], right: ["arrowright", "d"] };
 const PADMAP = { fire: 7, aim: 6, jump: 0, crouch: 1, use: 2, reload: 2, next: 3, nade: 4, melee: 5, pause: 9, sprint: 10, ok: 0, back: 1, up: 12, down: 13, left: 14, right: 15, dU: 12, dD: 13, dL: 14, dR: 15 };
 window.addEventListener("keydown", (e) => {
   if (e.target && /input|select|textarea/i.test(e.target.tagName)) return;
-  const k = e.key.toLowerCase(); if (!e.repeat) kd[k] = true; inp.dev = "kb";
-  if (k >= "1" && k <= "8") inp.slot = +k - 1;
-  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k) || (inp.locked && k !== "escape")) e.preventDefault();
+  const k = e.key.toLowerCase(); if (!e.repeat) kd[k] = true; minp.dev = "kb"; kbT = performance.now();
+  if (k >= "1" && k <= "8") for (const v of views) if (v.inp.src === "all" || v.inp.src === "kb") v.inp.slot = +k - 1;
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k) || (ptr.locked && k !== "escape")) e.preventDefault();
 });
 window.addEventListener("keyup", (e) => { kd[e.key.toLowerCase()] = false; });
 window.addEventListener("blur", () => { for (const k in kd) kd[k] = false; });
 canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-export function lock() { if (TOUCH || inp.dev === "pad") return; try { const p = canvas.requestPointerLock && canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+const usesKb = () => (seats ? seats.includes("kb") : minp.dev === "kb");
+export { usesKb };
+export function lock() { if (TOUCH || !usesKb()) return; try { const p = canvas.requestPointerLock && canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
 export function unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
-document.addEventListener("pointerlockchange", () => { const l = document.pointerLockElement === canvas; if (inp.locked && !l && inp.wantLock) inp.lost = true; inp.locked = l; });
+document.addEventListener("pointerlockchange", () => { const l = document.pointerLockElement === canvas; if (ptr.locked && !l && ptr.wantLock) ptr.lost = true; ptr.locked = l; });
 let dragId = null, dragX = 0, dragY = 0;
 canvas.addEventListener("pointerdown", (e) => {
-  if (e.pointerType === "mouse") { inp.dev = "kb"; if (inp.wantLock && !inp.locked) { lock(); if (e.button === 0) kd.m0 = true; } else kd["m" + e.button] = true; if (!inp.locked) { dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY; } }
-  else { inp.dev = "touch"; dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY; }
+  if (e.pointerType === "mouse") { minp.dev = "kb"; kbT = performance.now(); if (ptr.wantLock && !ptr.locked) { lock(); if (e.button === 0) kd.m0 = true; } else kd["m" + e.button] = true; if (!ptr.locked) { dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY; } }
+  else { minp.dev = "touch"; dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY; }
 });
-window.addEventListener("mousedown", (e) => { if (inp.locked) kd["m" + e.button] = true; });
+window.addEventListener("mousedown", (e) => { if (ptr.locked) kd["m" + e.button] = true; });
 window.addEventListener("mouseup", (e) => { kd["m" + e.button] = false; });
-window.addEventListener("mousemove", (e) => { if (inp.locked && Math.abs(e.movementX) < 300) { mdx += e.movementX; mdy += e.movementY; } });
-window.addEventListener("pointermove", (e) => { if (e.pointerId === dragId && !inp.locked) { tdx += e.clientX - dragX; tdy += e.clientY - dragY; dragX = e.clientX; dragY = e.clientY; } });
+window.addEventListener("mousemove", (e) => { if (ptr.locked && Math.abs(e.movementX) < 300) { kbT = performance.now(); mdx += e.movementX; mdy += e.movementY; } });
+window.addEventListener("pointermove", (e) => { if (e.pointerId === dragId && !ptr.locked) { tdx += e.clientX - dragX; tdy += e.clientY - dragY; dragX = e.clientX; dragY = e.clientY; } });
 ["pointerup", "pointercancel"].forEach((n) => window.addEventListener(n, (e) => { if (e.pointerId === dragId) dragId = null; }));
-canvas.addEventListener("wheel", (e) => { if (inp.wantLock) { e.preventDefault(); wheel += Math.sign(e.deltaY); } }, { passive: false });
+canvas.addEventListener("wheel", (e) => { if (ptr.wantLock) { e.preventDefault(); wheel += Math.sign(e.deltaY); } }, { passive: false });
 export function touchBtn(el, act) {
   let id = null, lx = 0, ly = 0;
-  el.addEventListener("pointerdown", (e) => { e.preventDefault(); inp.dev = "touch"; tch[act] = true; id = e.pointerId; lx = e.clientX; ly = e.clientY; try { el.setPointerCapture(id); } catch (x) {} });
+  el.addEventListener("pointerdown", (e) => { e.preventDefault(); minp.dev = "touch"; tch[act] = true; id = e.pointerId; lx = e.clientX; ly = e.clientY; try { el.setPointerCapture(id); } catch (x) {} });
   el.addEventListener("pointermove", (e) => { if (e.pointerId === id) { tdx += e.clientX - lx; tdy += e.clientY - ly; lx = e.clientX; ly = e.clientY; } });
   ["pointerup", "pointercancel"].forEach((n) => el.addEventListener(n, () => { tch[act] = false; id = null; }));
 }
 const dz = (x, y) => { const l = Math.hypot(x, y); if (l < 0.17) return [0, 0]; const k = Math.min(1, (l - 0.17) / 0.8) / l; return [x * k, y * k]; };
-export function pollInput(dt) {
-  inp.was = inp.now; const n = inp.now = {};
-  for (const a of ACT) n[a] = !!tch[a] || (KEYMAP[a] || []).some((k) => kd[k]);
-  if (kd.m0 && inp.wantLock) n.fire = true; if (kd.m2) n.aim = true;
-  if (inp.locked && inp.wantLock) n.back = false;
-  let mx = (kd.d ? 1 : 0) - (kd.a ? 1 : 0), my = (kd.w ? 1 : 0) - (kd.s ? 1 : 0);
-  const s = 0.4 + save.sens * 0.12; let lx = mdx * 0.0022 * s, ly = mdy * 0.0022 * s;
-  lx += tdx * 0.0062 * s; ly += tdy * 0.0062 * s;
+const zero = (I) => { I.was = I.now; I.now = {}; I.mx = I.my = I.lx = I.ly = I.sx = I.sy = I.dx = I.dy = 0; };
+const sens = (I) => 0.4 + I.cfg.sens * 0.12;
+function readKb(I, dt) {
+  const n = I.now, s = sens(I); for (const a of ACT) n[a] = !!tch[a] || (KEYMAP[a] || []).some((k) => kd[k]);
+  if (kd.m0 && ptr.wantLock) n.fire = true; if (kd.m2) n.aim = true; if (ptr.locked && ptr.wantLock) n.back = false;
+  I.mx += (kd.d ? 1 : 0) - (kd.a ? 1 : 0); I.my += (kd.w ? 1 : 0) - (kd.s ? 1 : 0);
+  I.lx += (mdx * 0.0022 + tdx * 0.0062) * s; I.ly += (mdy * 0.0022 + tdy * 0.0062) * s;
   const ax = (kd.arrowright ? 1 : 0) - (kd.arrowleft ? 1 : 0), ay = (kd.arrowdown ? 1 : 0) - (kd.arrowup ? 1 : 0);
-  lx += ax * 2 * dt * s; ly += ay * 1.3 * dt * s; inp.sx = ax; inp.sy = ay; inp.dx = mdx * 0.004 * s + tdx * 0.012; inp.dy = mdy * 0.004 * s + tdy * 0.012;
-  mdx = mdy = tdx = tdy = 0;
-  if (wheel) { n[wheel > 0 ? "next" : "prev"] = true; inp.was[wheel > 0 ? "next" : "prev"] = false; wheel = 0; }
-  const joy = window.azvJoystick; if (joy && joy.active) { mx += joy.x; my -= joy.y; inp.dev = "touch"; if (Math.hypot(joy.x, joy.y) > 0.96 && -joy.y > 0.75) n.sprint = true; }
-  let gp = null; try { for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g && g.connected && g.buttons.length >= 10 && (!gp || g.mapping === "standard" && gp.mapping !== "standard")) gp = g; } catch (e) {}
-  inp.pad = gp;
-  if (gp) {
-    const b = (i) => { const q = gp.buttons[i]; return !!q && (q.pressed || q.value > 0.35); };
-    const [gx, gy] = dz(gp.axes[0] || 0, gp.axes[1] || 0), [rx, ry] = dz(gp.axes[2] || 0, gp.axes[3] || 0);
-    if (gx || gy || rx || ry || gp.buttons.some((q) => q.pressed)) inp.dev = "pad";
-    for (const a in PADMAP) if (b(PADMAP[a])) n[a] = true;
-    if (b(8)) n.pause = true; if (b(11)) n.binoc = true;
-    mx += gx; my -= gy; const cv = (v) => v * Math.abs(v) * 0.75 + v * 0.25;
-    lx += cv(rx) * 3.6 * dt * s; ly += cv(ry) * 2.4 * dt * s; inp.sx += rx; inp.sy += ry;
-    if (gy < -0.6) n.navU = true; if (gy > 0.6) n.navD = true; if (gx < -0.6) n.navL = true; if (gx > 0.6) n.navR = true;
-  }
-  const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
-  inp.mx = mx; inp.my = my; inp.lx = lx; inp.ly = save.inv ? -ly : ly;
+  I.lx += ax * 2 * dt * s; I.ly += ay * 1.3 * dt * s; I.sx += ax; I.sy += ay; I.dx = mdx * 0.004 * s + tdx * 0.012; I.dy = mdy * 0.004 * s + tdy * 0.012;
+  if (wheel) { const w = wheel > 0 ? "next" : "prev"; n[w] = true; I.was[w] = false; }
+  const joy = window.azvJoystick; if (joy && joy.active && I.src === "all") { I.mx += joy.x; I.my -= joy.y; I.dev = "touch"; if (Math.hypot(joy.x, joy.y) > 0.96 && -joy.y > 0.75) n.sprint = true; }
 }
+const busy = (gp) => gp.buttons.some((q) => q.pressed) || Math.hypot(gp.axes[0] || 0, gp.axes[1] || 0) > 0.3 || Math.hypot(gp.axes[2] || 0, gp.axes[3] || 0) > 0.3;
+function readPad(I, gp, dt) {
+  const n = I.now, s = sens(I), b = (i) => { const q = gp.buttons[i]; return !!q && (q.pressed || q.value > 0.35); };
+  const [gx, gy] = dz(gp.axes[0] || 0, gp.axes[1] || 0), [rx, ry] = dz(gp.axes[2] || 0, gp.axes[3] || 0);
+  if (I.src === "all" && (gx || gy || rx || ry || gp.buttons.some((q) => q.pressed))) I.dev = "pad";
+  for (const a in PADMAP) if (b(PADMAP[a])) n[a] = true; if (b(8)) n.pause = true; if (b(11)) n.binoc = true;
+  I.mx += gx; I.my -= gy; const cv = (v) => v * Math.abs(v) * 0.75 + v * 0.25;
+  I.lx += cv(rx) * 3.6 * dt * s; I.ly += cv(ry) * 2.4 * dt * s; I.sx += rx; I.sy += ry;
+  if (gy < -0.6) n.navU = true; if (gy > 0.6) n.navD = true; if (gx < -0.6) n.navL = true; if (gx > 0.6) n.navR = true;
+}
+/* novi pritiski po napravah (za pridružitev igralcev): [{ id: "kb" | številka kontrolerja, a: "ok" | "back" | "menu" }] */
+export let presses = []; let padT0 = -1e9, wasMenu = false;
+export function pollInput(dt, menu) {
+  const all = pads(), now = performance.now(), was = minp.now; presses = []; padT0 = padT;
+  for (const g of all) { const w = padWas[g.index] || {}, c = padWas[g.index] = { ok: g.buttons[0].pressed, back: g.buttons[1].pressed, menu: g.buttons[9].pressed }; for (const a in c) if (c[a] && !w[a]) presses.push({ id: g.index, a }); }
+  /* kdor v meniju pritisne A, vodi igro za enega */
+  if (menu) for (const p of presses) if (p.a === "ok") { p1pad = p.id; padT = now; }
+  /* igra za enega: velja en kontroler; drugega prevzame šele, ko prvi miruje (sicer drugi igralec z gumbom Menu vstopi v igro) */
+  let p1 = all.find((g) => g.index === p1pad); if (p1 && busy(p1)) padT = now; if (!p1 || now - padT > 15000) { const g = all.find((q) => q !== p1 && busy(q) && !(p1 && q.buttons[9].pressed)) || p1 || all.find((q) => q.mapping === "standard") || all[0]; if (g && g !== p1) { p1 = g; p1pad = g.index; if (busy(g)) padT = now; } }
+  zero(minp); readKb(minp, dt); minp.pad = p1 || null; for (const g of menu ? all : p1 ? [p1] : []) readPad(minp, g, dt);
+  /* gumb, ki ga kdo ob odprtju menija že drži, ni nov pritisk */
+  if (menu && !wasMenu) minp.was = { ...minp.now }; wasMenu = !!menu;
+  for (const [a, i] of [["ok", ["enter", " "]], ["back", ["escape", "backspace"]]]) if (minp.now[a] && !was[a] && i.some((k) => kd[k])) presses.push({ id: "kb", a });
+  if (seats) for (const v of views) { const I = v.inp; zero(I); if (I.src === "kb") readKb(I, dt); else { let g = all.find((q) => q.index === I.src); if (!g) { g = all.find((q) => !seats.includes(q.index) && busy(q)); if (g) { I.src = seats[v.i] = g.index; } } I.pad = g || null; if (g) readPad(I, g, dt); } }
+  mdx = mdy = tdx = tdy = wheel = 0;
+  for (const I of seats ? [minp, views[0].inp, views[1].inp] : [minp]) { const l = Math.hypot(I.mx, I.my); if (l > 1) { I.mx /= l; I.my /= l; } if (I.cfg.inv) I.ly = -I.ly; }
+}
+/* kdo bi se rad pridružil med igro za enega: drug kontroler (gumb Menu), medtem ko prvi igralec igra na drugi napravi */
+export function joiner() { if (seats) return null; const t = performance.now(), kb = kbT > padT0, live = kb && t - kbT < 6000; for (const p of presses) if (p.a === "menu" && p.id !== "kb") { if (p.id !== p1pad && p1pad !== null && (kb || padT0 > 0)) return { p1: kb ? "kb" : p1pad, p2: p.id }; if (p.id === p1pad && live && t - padT0 > 1500) return { p1: "kb", p2: p.id }; } return null; }
+export const spare = () => !seats && pads().some((g) => g.index !== p1pad) && performance.now() - padT < 60000;
 export const hit = (a) => !!inp.now[a] && !inp.was[a];
 export const held = (a) => !!inp.now[a];
-export function rumble(strong, weak, ms) { const g = inp.pad; if (!g || inp.dev !== "pad" || !g.vibrationActuator) return; try { const p = g.vibrationActuator.playEffect("dual-rumble", { duration: ms, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1) }); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+export function rumble(strong, weak, ms, I = inp) { const g = I.pad; if (!g || I.dev !== "pad" || !g.vibrationActuator) return; try { const p = g.vibrationActuator.playEffect("dual-rumble", { duration: ms, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1) }); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
 
 /* ===========================================================
    ZVOK
@@ -370,7 +419,7 @@ export function setVol() { if (master) master.gain.value = save.vol / 10; }
 /* položaj v prostoru -> glasnost in leva/desna stran */
 function out(pos, vol, echo) {
   const g = A.createGain(); let v = vol, pan = 0;
-  if (pos) { const d = camera.position.distanceTo(pos); v *= 1 / (1 + d * 0.045 + d * d * 0.0006); if (v < 0.003) return null; _p.copy(pos).sub(camera.position).applyQuaternion(_q.copy(camera.quaternion).invert()); pan = clamp(_p.x / (Math.abs(_p.z) + Math.abs(_p.x) + 3), -0.85, 0.85); }
+  if (pos) { let c = camera; if (layout.n > 1) for (const w of views) if (w.cam.position.distanceToSquared(pos) < c.position.distanceToSquared(pos)) c = w.cam; const d = c.position.distanceTo(pos); v *= 1 / (1 + d * 0.045 + d * d * 0.0006); if (v < 0.003) return null; _p.copy(pos).sub(c.position).applyQuaternion(_q.copy(c.quaternion).invert()); pan = clamp(_p.x / (Math.abs(_p.z) + Math.abs(_p.x) + 3), -0.85, 0.85); }
   g.gain.value = v; let n = g; if (A.createStereoPanner && pan) { const p = A.createStereoPanner(); p.pan.value = pan; g.connect(p); n = p; }
   n.connect(dry); if (echo) n.connect(wet); return g;
 }

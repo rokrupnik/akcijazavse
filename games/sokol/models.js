@@ -1,7 +1,7 @@
 /* ===========================================================
    JEKLENI SOKOL — modeli (sestavljeni iz gradnikov, gledajo proti -Z)
    =========================================================== */
-import { THREE, TAU, V, M, TM, Batch, tr } from "./core.js";
+import { THREE, TAU, V, M, TM, Batch, tr, clamp, damp, lerp } from "./core.js";
 
 const cache = new Map();
 /* predloga: geometrija se naredi enkrat, nato se deli med vsemi kopijami */
@@ -33,7 +33,7 @@ const GUN = {
 export const WEAPONS = {
   pistol:  { n: tr("Tiha pištola", "Silent pistol"), ic: "🔫", dmg: 34, rate: 5, mag: 12, res: Infinity, rel: 1.1, spr: 0.006, kick: 0.012, zoom: 58, noise: 7, snd: "pistol", muz: -0.5, head: 2.6 },
   smg:     { n: tr("Brzostrelka", "Submachine gun"), ic: "💨", dmg: 14, rate: 14, mag: 35, res: 210, rel: 1.5, spr: 0.022, kick: 0.007, zoom: 56, auto: 1, noise: 45, snd: "smg", muz: -0.56, head: 1.8 },
-  rifle:   { n: tr("Jurišna puška", "Assault rifle"), ic: "🪖", dmg: 24, rate: 9, mag: 30, res: 180, rel: 1.8, spr: 0.012, kick: 0.011, zoom: 48, auto: 1, noise: 60, snd: "rifle", muz: -0.82, head: 2 },
+  rifle:   { n: tr("Jurišna puška", "Assault rifle"), ic: "🎖️", dmg: 24, rate: 9, mag: 30, res: 180, rel: 1.8, spr: 0.012, kick: 0.011, zoom: 48, auto: 1, noise: 60, snd: "rifle", muz: -0.82, head: 2 },
   shotgun: { n: tr("Šibrovka", "Shotgun"), ic: "💥", dmg: 13, pel: 10, rate: 1.35, mag: 7, res: 42, rel: 2.2, spr: 0.05, kick: 0.05, zoom: 58, noise: 60, snd: "shotgun", muz: -0.8, head: 1.5, fall: 16 },
   sniper:  { n: tr("Ostrostrelka", "Sniper rifle"), ic: "🎯", dmg: 135, rate: 0.95, mag: 5, res: 30, rel: 2.4, spr: 0.03, kick: 0.06, zoom: 15, scope: 1, noise: 80, snd: "sniper", muz: -1.24, head: 3 },
   rocket:  { n: tr("Raketomet", "Rocket launcher"), ic: "🚀", dmg: 190, rate: 1, mag: 1, res: 9, rel: 2, spr: 0.004, kick: 0.07, zoom: 52, proj: 1, noise: 80, snd: "rocket", muz: -0.95 },
@@ -50,22 +50,29 @@ function vmMat(m) {
   v.customProgramCacheKey = () => "vm"; vmMats.set(m, v); return v;
 }
 function vmFix(g) { g.traverse((o) => { if (o.isMesh) { o.material = vmMat(o.material); o.castShadow = o.receiveShadow = false; o.frustumCulled = false; } }); return g; }
+/* zaobljeni gradniki za roke in vojaka */
+const limb = (b, m, A, B, r1, r2, c) => { const d = V(B[0] - A[0], B[1] - A[1], B[2] - A[2]), l = d.length(), g2 = new THREE.CylinderGeometry(r2, r1, l, 16, 1), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()); b.geo(m, g2, new THREE.Matrix4().compose(V((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2), q, V(1, 1, 1)), c); };
+/* zaobljen kvader (superelipsoid): dlan, členki, blazinice */
+const pad = (b, m, x, y, z, w, h, d, c, rx = 0, ry = 0, rz = 0) => { const q = new THREE.SphereGeometry(1, 18, 12), Q = q.attributes.position, N = q.attributes.normal, f = (v, k) => Math.sign(v) * Math.abs(v) ** k; for (let i = 0; i < Q.count; i++) { const X = Q.getX(i), Y = Q.getY(i), Z = Q.getZ(i); Q.setXYZ(i, f(X, 0.5) * w / 2, f(Y, 0.5) * h / 2, f(Z, 0.5) * d / 2); const n = V(f(X, 1.5) / w, f(Y, 1.5) / h, f(Z, 1.5) / d).normalize(); N.setXYZ(i, n.x, n.y, n.z); } b.geo(m, q, TM(x, y, z, rx, ry, rz), c); };
+/* IGRALCA: Sokol (zelen, modre oznake) in Tiger (peščen, oranžne oznake) */
+export const HERO = [
+  { n: tr("Sokol", "Falcon"), ic: "🦅", c: "#3fa9ff", camo: "camo", tint: "#d8dcc4", tint2: "#a8ac90", gl: ["#4a5238", "#49513a", "#525a40", "#4d553c", "#565f43", "#3c432f"], vest: "#3d4632", vest2: "#2b3224", hat: "#4d5840", boot: "#23231f", strap: "#2b3026", skin: "#d9a07c", team: "#2f86e0", lens: "#38b6ff" },
+  { n: tr("Tiger", "Tiger"), ic: "🐯", c: "#ff9a2e", camo: "camo2", tint: "#f2e6cf", tint2: "#c8b48c", gl: ["#7a6242", "#765e3f", "#866c49", "#7c6444", "#8c724e", "#5f4b32"], vest: "#7d6844", vest2: "#54452d", hat: "#a58a5c", boot: "#5a4129", strap: "#4a3a24", skin: "#c98d66", team: "#f07a1a", lens: "#ffae30" },
+];
 const GRIP = { pistol: [0, -0.1, 0.02], smg: [0, -0.06, -0.3], rifle: [0, -0.07, -0.36], shotgun: [0, -0.08, -0.38], sniper: [0, -0.07, -0.34], rocket: [0, -0.1, -0.32], laser: [0, -0.12, -0.16], arc: [0, -0.13, -0.24] };
-export function viewGun(id) {
+export function viewGun(id, who = 0) {
+  const L = HERO[who], G6 = L.gl, CM = M[L.camo];
   const g = new THREE.Group(); g.add(gunModel(id));
   /* rokavica s prsti, zapestje in rokav do komolca zunaj slike */
-  const limb = (b, m, A, B, r1, r2, c) => { const d = V(B[0] - A[0], B[1] - A[1], B[2] - A[2]), l = d.length(), g2 = new THREE.CylinderGeometry(r2, r1, l, 16, 1), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()); b.geo(m, g2, new THREE.Matrix4().compose(V((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2), q, V(1, 1, 1)), c); };
-  /* zaobljen kvader (superelipsoid): dlan, členki, blazinice */
-  const pad = (b, m, x, y, z, w, h, d, c, rx = 0, ry = 0, rz = 0) => { const q = new THREE.SphereGeometry(1, 18, 12), Q = q.attributes.position, N = q.attributes.normal, f = (v, k) => Math.sign(v) * Math.abs(v) ** k; for (let i = 0; i < Q.count; i++) { const X = Q.getX(i), Y = Q.getY(i), Z = Q.getZ(i); Q.setXYZ(i, f(X, 0.5) * w / 2, f(Y, 0.5) * h / 2, f(Z, 0.5) * d / 2); const n = V(f(X, 1.5) / w, f(Y, 1.5) / h, f(Z, 1.5) / d).normalize(); N.setXYZ(i, n.x, n.y, n.z); } b.geo(m, q, TM(x, y, z, rx, ry, rz), c); };
   const hand = (b, x, y, z, side) => {
     /* dlan ob ročaju, hrbet z usnjeno zaščito in členki */
-    pad(b, M.cloth, x + side * 0.02, y - 0.004, z + 0.004, 0.044, 0.088, 0.082, "#4a5238", 0.12); pad(b, M.matte, x + side * 0.041, y + 0.006, z + 0.004, 0.014, 0.06, 0.05, "#23271f", 0.12); for (let i = 0; i < 4; i++) pad(b, M.matte, x + side * 0.037, y + 0.031 - i * 0.02, z - 0.034, 0.02, 0.017, 0.022, "#1c1f19");
+    pad(b, M.cloth, x + side * 0.02, y - 0.004, z + 0.004, 0.044, 0.088, 0.082, G6[0], 0.12); pad(b, M.matte, x + side * 0.041, y + 0.006, z + 0.004, 0.014, 0.06, 0.05, "#23271f", 0.12); for (let i = 0; i < 4; i++) pad(b, M.matte, x + side * 0.037, y + 0.031 - i * 0.02, z - 0.034, 0.02, 0.017, 0.022, "#1c1f19");
     /* štirje prsti: prvi členek ob strani, drugi objame ročaj spredaj, konica na drugi strani */
-    for (let i = 0; i < 4; i++) { const fy = y + 0.031 - i * 0.02, r = i === 3 ? 0.0185 : 0.0205; pad(b, M.cloth, x + side * 0.024, fy, z - 0.042, 0.021, r, 0.036, i % 2 ? "#49513a" : "#525a40", 0, side * 0.45); pad(b, M.cloth, x + side * 0.001, fy - 0.001, z - 0.055, 0.04, r, 0.021, i % 2 ? "#4d553c" : "#565f43"); pad(b, M.cloth, x - side * 0.024, fy - 0.002, z - 0.04, 0.019, r * 0.95, 0.032, "#3c432f", 0, -side * 0.4); }
-    pad(b, M.cloth, x - side * 0.006, y + 0.047, z + 0.018, 0.034, 0.021, 0.036, "#4a5238", 0, side * 0.5); pad(b, M.cloth, x - side * 0.024, y + 0.044, z - 0.012, 0.02, 0.02, 0.044, "#525a40", 0.1, side * 0.12);
-    const w = [x + side * 0.03, y - 0.03, z + 0.045], e = [x + side * (side > 0 ? 0.13 : 0.3), y - 0.36, z + 0.42], mid = (t) => w.map((v, i) => v + (e[i] - v) * t); limb(b, M.cloth, w, mid(0.1), 0.03, 0.034, "#2c3126"); limb(b, M.camo, mid(0.08), e, 0.041, 0.066, "#d8dcc4"); limb(b, M.camo, mid(0.07), mid(0.11), 0.046, 0.045, "#a8ac90");
+    for (let i = 0; i < 4; i++) { const fy = y + 0.031 - i * 0.02, r = i === 3 ? 0.0185 : 0.0205; pad(b, M.cloth, x + side * 0.024, fy, z - 0.042, 0.021, r, 0.036, i % 2 ? G6[1] : G6[2], 0, side * 0.45); pad(b, M.cloth, x + side * 0.001, fy - 0.001, z - 0.055, 0.04, r, 0.021, i % 2 ? G6[3] : G6[4]); pad(b, M.cloth, x - side * 0.024, fy - 0.002, z - 0.04, 0.019, r * 0.95, 0.032, G6[5], 0, -side * 0.4); }
+    pad(b, M.cloth, x - side * 0.006, y + 0.047, z + 0.018, 0.034, 0.021, 0.036, G6[0], 0, side * 0.5); pad(b, M.cloth, x - side * 0.024, y + 0.044, z - 0.012, 0.02, 0.02, 0.044, G6[2], 0.1, side * 0.12);
+    const w = [x + side * 0.03, y - 0.03, z + 0.045], e = [x + side * (side > 0 ? 0.13 : 0.3), y - 0.36, z + 0.42], mid = (t) => w.map((v, i) => v + (e[i] - v) * t); limb(b, M.cloth, w, mid(0.1), 0.03, 0.034, "#2c3126"); limb(b, CM, mid(0.08), e, 0.041, 0.066, L.tint); limb(b, CM, mid(0.07), mid(0.11), 0.046, 0.045, L.tint2); limb(b, M.cloth, mid(0.17), mid(0.23), 0.0525, 0.055, L.team);
   };
-  g.add(part("hand:" + id, (b) => { const k = GRIP[id]; hand(b, 0.008, -0.09, 0.05, 1); hand(b, id === "pistol" ? -0.04 : k[0] - 0.01, k[1], k[2], -1); }));
+  g.add(part("hand:" + who + id, (b) => { const k = GRIP[id]; hand(b, 0.008, -0.09, 0.05, 1); hand(b, id === "pistol" ? -0.04 : k[0] - 0.01, k[1], k[2], -1); }));
   return vmFix(g);
 }
 export const muzzleTex = null;
@@ -134,12 +141,95 @@ export function giant() {
   u.body = body; return g;
 }
 /* ===========================================================
+   VOJAK (igralec, kot ga vidi soigralec) — okončine se sproti upognejo do ročaja orožja in do tal
+   =========================================================== */
+export function soldier(who) {
+  const L = HERO[who], CM = M[L.camo], k = (n, f) => part("sol" + who + n, f), root = new THREE.Group(), two = who === 1, u = root.userData;
+  const torso = put(root, k("t", (b) => {
+    /* boki, pas, trup v maskirni bluzi, jopič z žepi */
+    pad(b, CM, 0, 0.02, 0, 0.33, 0.24, 0.24, L.tint); pad(b, M.cloth, 0, 0.11, 0, 0.345, 0.06, 0.25, L.strap); b.box(M.vc, 0, 0.11, -0.125, 0.06, 0.045, 0.012, "#8d9094");
+    pad(b, CM, 0, 0.26, 0, 0.33, 0.36, 0.23, L.tint); pad(b, CM, 0, 0.42, 0.005, 0.4, 0.26, 0.24, L.tint);
+    pad(b, M.cloth, 0, 0.33, -0.02, 0.365, 0.36, 0.265, L.vest); pad(b, M.cloth, 0, 0.42, -0.125, 0.27, 0.16, 0.05, L.vest2);
+    for (let i = -1; i <= 1; i++) { pad(b, M.cloth, i * 0.095, 0.235, -0.155, 0.082, 0.13, 0.06, L.vest2); pad(b, M.cloth, i * 0.095, 0.285, -0.163, 0.086, 0.035, 0.064, L.vest); b.box(M.vc, i * 0.095, 0.268, -0.196, 0.02, 0.012, 0.004, "#111"); }
+    for (const s of [-1, 1]) { limb(b, M.cloth, [s * 0.125, 0.5, -0.115], [s * 0.115, 0.555, 0.03], 0.026, 0.026, L.strap); pad(b, M.cloth, s * 0.17, 0.09, 0.03, 0.07, 0.13, 0.12, L.vest2); pad(b, CM, s * 0.185, 0.475, 0, 0.13, 0.13, 0.15, L.tint2); b.box(M.vc, s * 0.1, 0.45, -0.152, 0.05, 0.016, 0.01, "#15181a"); }
+    /* oznaka ekipe na prsih in hrbtu */
+    b.box(M.vc, 0.085, 0.435, -0.155, 0.075, 0.05, 0.008, L.team); b.box(M.glow, -0.09, 0.47, -0.15, 0.018, 0.018, 0.01, L.lens);
+    limb(b, M.cloth, [0, 0.5, 0], [0, 0.6, -0.005], 0.075, 0.062, L.skin);
+    /* šal v barvi ekipe */
+    { const g = new THREE.TorusGeometry(0.083, 0.034, 9, 22); b.geo(M.cloth, g, TM(0, 0.575, -0.006, Math.PI / 2 + 0.16, 0, 0, 1, 1, 1.25), L.team); } pad(b, M.cloth, 0.03, 0.525, -0.125, 0.11, 0.1, 0.05, L.team, 0.15, 0, 0.2);
+    if (two) {   /* Tiger: okrogel nahrbtnik z zvito odejo */
+      pad(b, M.cloth, 0, 0.34, 0.19, 0.3, 0.36, 0.19, L.vest); pad(b, M.cloth, 0, 0.3, 0.285, 0.2, 0.18, 0.06, L.vest2); b.cyl(M.cloth, 0, 0.555, 0.18, 0.062, 0.062, 0.36, L.team, 16, 0, 0, Math.PI / 2); for (const s of [-1, 1]) b.cyl(M.vc, s * 0.1, 0.555, 0.18, 0.066, 0.066, 0.02, L.strap, 14, 0, 0, Math.PI / 2);
+    } else {     /* Sokol: radijska postaja z anteno */
+      pad(b, M.cloth, 0, 0.35, 0.175, 0.28, 0.34, 0.15, L.vest); b.box(M.vc, 0.05, 0.4, 0.262, 0.13, 0.2, 0.04, "#23282a"); b.box(M.glow, 0.075, 0.46, 0.284, 0.03, 0.012, 0.004, "#5dff9a"); b.box(M.vc, -0.075, 0.33, 0.255, 0.06, 0.14, 0.05, L.team); b.cyl(M.vc, 0.11, 0.7, 0.2, 0.004, 0.007, 0.5, "#111", 6, 0.12); b.sph(M.vc, 0.11, 0.95, 0.23, 0.011, L.team, 1, 1, 8);
+    }
+  }), 0, 0, 0);
+  const head = put(torso, k("h", (b) => {
+    pad(b, M.matte, 0, 0.1, 0, 0.158, 0.225, 0.19, L.skin); pad(b, M.matte, 0, 0.035, -0.045, 0.115, 0.075, 0.1, L.skin); pad(b, M.matte, 0, 0.083, -0.1, 0.026, 0.045, 0.035, L.skin, 0.25); pad(b, M.matte, 0, 0.04, -0.094, 0.05, 0.012, 0.012, "#a5604f");
+    for (const s of [-1, 1]) pad(b, M.matte, s * 0.08, 0.09, 0.005, 0.02, 0.055, 0.035, L.skin); pad(b, M.matte, 0, 0.13, 0.045, 0.164, 0.15, 0.13, two ? "#3a2416" : "#5a3c22");
+    /* očala: okvir, trak in svetleče steklo v barvi igralca */
+    pad(b, M.matte, 0, 0.125, -0.085, 0.165, 0.072, 0.05, "#1b1d1f"); pad(b, M.glow, 0, 0.125, -0.103, 0.142, 0.046, 0.028, L.lens); { const g = new THREE.TorusGeometry(0.088, 0.011, 7, 24); b.geo(M.cloth, g, TM(0, 0.127, 0.004, Math.PI / 2, 0, 0, 0.95, 1.13, 1.7), "#1b1d1f"); }
+    if (two) {   /* kapa s šiltom, slušalke in mikrofon */
+      pad(b, M.cloth, 0, 0.195, 0.006, 0.192, 0.125, 0.222, L.hat); pad(b, M.cloth, 0, 0.172, -0.14, 0.158, 0.02, 0.13, L.hat, -0.14); pad(b, M.cloth, 0, 0.16, 0.005, 0.196, 0.024, 0.226, L.team); b.sph(M.vc, 0, 0.258, 0.006, 0.012, L.hat, 0.6, 1, 8);
+      for (const s of [-1, 1]) { pad(b, M.matte, s * 0.096, 0.09, 0.008, 0.036, 0.082, 0.072, "#24272a"); pad(b, M.matte, s * 0.114, 0.09, 0.008, 0.012, 0.045, 0.04, L.team); } limb(b, M.matte, [0.1, 0.06, -0.01], [0.052, 0.022, -0.115], 0.005, 0.005, "#17191b"); pad(b, M.matte, 0.045, 0.02, -0.118, 0.024, 0.018, 0.018, "#17191b"); { const g = new THREE.TorusGeometry(0.108, 0.01, 7, 20, Math.PI); b.geo(M.matte, g, TM(0, 0.15, 0.014, 0, 0, 0), "#24272a"); }
+    } else {     /* čelada z nosilcem, vezmi in barvno črto */
+      { const g = new THREE.SphereGeometry(0.128, 26, 14, 0, TAU, 0, 1.72); b.geo(M.cloth, g, TM(0, 0.142, 0.012, -0.08, 0, 0, 0.93, 1.02, 1.1), L.hat); } pad(b, M.cloth, 0, 0.158, -0.118, 0.19, 0.018, 0.055, L.hat, -0.12); for (const s of [-1, 1]) { pad(b, M.matte, s * 0.112, 0.105, 0.025, 0.03, 0.105, 0.1, L.hat); limb(b, M.cloth, [s * 0.095, 0.1, -0.005], [s * 0.035, -0.012, -0.05], 0.007, 0.007, L.strap); b.box(M.vc, s * 0.119, 0.165, 0.01, 0.012, 0.022, 0.11, "#1f2326"); }
+      b.box(M.vc, 0, 0.222, -0.118, 0.042, 0.046, 0.026, "#1f2326", 0, -0.35); b.box(M.vc, 0, 0.276, 0.0, 0.03, 0.01, 0.13, L.team); b.box(M.vc, 0, 0.215, 0.143, 0.05, 0.028, 0.01, L.team, 0, 0.4); pad(b, M.matte, 0, -0.014, -0.05, 0.075, 0.03, 0.04, L.strap);
+    }
+  }), 0, 0.6, 0);
+  /* okončine: vsak del visi navzdol po -Y, sprednja stran je -Z */
+  const mk = (n, f) => put(root, k(n, f), 0, 0, 0);
+  const legs = [-1, 1].map((s) => ({ s, a: mk("l1", (b) => { limb(b, CM, [0, 0.03, 0], [0, -0.44, 0], 0.095, 0.066, L.tint); b.sph(CM, 0, 0, 0, 0.094, L.tint); pad(b, M.cloth, 0, -0.2, 0, 0.18, 0.15, 0.17, L.vest2); }), b: mk("l2", (b) => { b.sph(CM, 0, 0, 0, 0.068, L.tint); limb(b, CM, [0, 0, 0], [0, -0.33, 0.012], 0.068, 0.055, L.tint); pad(b, CM, 0, -0.17, 0.035, 0.12, 0.2, 0.11, L.tint); pad(b, M.matte, 0, -0.012, -0.056, 0.105, 0.135, 0.045, "#1f2223"); pad(b, M.matte, 0, -0.012, -0.076, 0.06, 0.07, 0.02, L.team); limb(b, M.cloth, [0, -0.27, 0.01], [0, -0.42, 0.005], 0.064, 0.056, L.boot); for (let i = 0; i < 3; i++) b.box(M.matte, 0, -0.3 - i * 0.035, -0.056, 0.05, 0.006, 0.01, "#cbbf9d"); }), f: mk("l3", (b) => { pad(b, M.cloth, 0, 0.005, -0.045, 0.104, 0.1, 0.27, L.boot); pad(b, M.matte, 0, -0.045, -0.045, 0.114, 0.032, 0.29, "#121212"); pad(b, M.cloth, 0, 0.045, 0.02, 0.1, 0.09, 0.13, L.boot); for (let i = 0; i < 3; i++) b.box(M.matte, 0, 0.056 - i * 0.004, -0.05 - i * 0.03, 0.06, 0.006, 0.01, "#cbbf9d"); }) }));
+  const arms = [1, -1].map((s) => ({ s, a: mk("a1" + s, (b) => { b.sph(CM, 0, 0, 0, 0.076, L.tint); limb(b, CM, [0, 0.01, 0], [0, -0.29, 0], 0.072, 0.054, L.tint); limb(b, M.cloth, [0, -0.09, 0], [0, -0.135, 0], 0.071, 0.069, L.team); }), b: mk("a2", (b) => { b.sph(CM, 0, 0, 0, 0.055, L.tint); pad(b, M.matte, 0, 0, -0.035, 0.08, 0.1, 0.05, "#1f2223"); limb(b, CM, [0, 0, 0], [0, -0.2, 0], 0.055, 0.044, L.tint); limb(b, M.cloth, [0, -0.19, 0], [0, -0.27, 0], 0.045, 0.036, L.gl[0]); }) }));
+  const gun = new THREE.Group(); root.add(gun); const fist = (s) => k("fist" + s, (b) => { pad(b, M.cloth, s * 0.02, 0, 0.004, 0.05, 0.092, 0.086, L.gl[0], 0.12); for (let i = 0; i < 4; i++) { const y = 0.033 - i * 0.021; pad(b, M.cloth, s * 0.004, y, -0.046, 0.06, 0.022, 0.03, L.gl[1 + i % 3]); pad(b, M.matte, s * 0.04, y, -0.03, 0.016, 0.018, 0.024, "#1c1f19"); } pad(b, M.cloth, -s * 0.02, 0.046, 0, 0.024, 0.022, 0.056, L.gl[2]); });
+  const hands = [1, -1].map((s) => { const h = fist(s); gun.add(h); return h; });
+  /* lastne snovi: v pogledu tega igralca se telo ne nariše, senca pa ostane */
+  const own = new Map(), fix = (o) => o.traverse((q) => { if (q.isMesh) { let m = own.get(q.material); if (!m) own.set(q.material, m = q.material.clone()); q.material = m; } }); fix(root);
+  Object.assign(u, { torso, head, legs, arms, gun, hands, guns: {}, w: "", ph: 0, sp: 0, ads: 0, cr: 0, dn: 0, air: 0, hp: 0.93, ph2: 0, wave: 0, fix, hide(v) { for (const m of own.values()) { m.colorWrite = !v; m.depthWrite = !v; } } });
+  return root;
+}
+const _S = V(0, 0, 0), _T = V(0, 0, 0), _K = V(0, 0, 0), _y = V(0, 0, 0), _z = V(0, 0, 0), _x = V(0, 0, 0), _pl = V(0, 0, 0), _mt = new THREE.Matrix4();
+function aimLimb(m, from, to, pole) { m.position.copy(from); _y.copy(from).sub(to).normalize(); _z.copy(pole).negate().addScaledVector(_y, pole.dot(_y)).normalize(); _x.crossVectors(_y, _z); m.quaternion.setFromRotationMatrix(_mt.makeBasis(_x, _y, _z)); }
+/* koleno / komolec: S = rama ali kolk, T = cilj, pole = kam se upogne; vrne doseženo točko v T */
+function bend(l, S, T, a, b, pole) {
+  _y.copy(T).sub(S); let d = _y.length(); _y.divideScalar(d || 1); d = clamp(d, Math.abs(a - b) + 0.02, a + b - 0.002); T.copy(S).addScaledVector(_y, d);
+  _pl.copy(pole).addScaledVector(_y, -pole.dot(_y)).normalize(); const c = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1); _K.copy(S).addScaledVector(_y, a * c).addScaledVector(_pl, a * Math.sqrt(1 - c * c)); const p = pole.clone(); aimLimb(l.a, S, _K, p); aimLimb(l.b, _K, T, p);
+}
+/* s: { w, vx, vz (hitrost v smeri pogleda), pitch, crouch, ads, gnd, rel (0–1), binoc, dead, kick, mel, wave } */
+export function animSoldier(m, s, dt) {
+  const u = m.userData, v = Math.hypot(s.vx, s.vz), run = clamp((v - 5) / 3, 0, 1), dead = s.dead ? 1 : 0;
+  if (u.w !== s.w) { if (u.guns[u.w]) u.guns[u.w].visible = false; if (!u.guns[s.w]) { const g = gunModel(s.w); u.fix(g); u.gun.add(u.guns[s.w] = g); } u.guns[s.w].visible = true; u.w = s.w; }
+  u.sp = damp(u.sp, s.gnd ? v : 0, 10, dt); u.cr = damp(u.cr, s.crouch ? 1 : 0, 10, dt); u.dn = damp(u.dn, dead, 7, dt); u.ads = damp(u.ads, s.ads && !dead ? 1 : 0, 12, dt); u.air = damp(u.air, s.gnd || dead ? 0 : 1, 9, dt); u.bn = damp(u.bn || 0, s.binoc && !dead ? 1 : 0, 12, dt); u.t = (u.t || 0) + dt;
+  const k = Math.min(1, u.sp / 2.5), len = lerp(0.3, 0.62, Math.min(1, u.sp / 8)) * (1 - u.cr * 0.35); u.ph += u.sp * dt / Math.max(0.3, len) * 0.82; const br = Math.sin(u.t * 1.9) * 0.006 * (1 - k), dx = v > 0.2 ? s.vx / v : 0, dz = v > 0.2 ? s.vz / v : 0; u.dx = damp(u.dx || 0, dx, 10, dt); u.dz = damp(u.dz || 0, dz, 10, dt);
+  const hy = lerp(lerp(0.945, 0.56, u.cr), 0.4, u.dn) - Math.abs(Math.sin(u.ph)) * 0.035 * k * (1 + run) - 0.02 * k + br, lean = lerp((0.06 + run * 0.24) * k * Math.max(0, -u.dz) + u.cr * 0.22 + 0.03, 0.62, u.dn) - Math.max(0, u.dz) * 0.06 * k;
+  const T = u.torso; T.position.set(0, hy, u.cr * 0.08); T.rotation.set(-lean, Math.sin(u.ph) * -0.07 * k + 0.12 * (1 - u.ads) * (1 - u.dn), -u.dx * 0.05 * k, "YXZ"); T.updateMatrix();
+  u.head.rotation.set(clamp(s.pitch * 0.75, -0.7, 0.7) * (1 - u.dn) + lean * 0.85 * (1 - u.dn) - u.dn * 0.25, -T.rotation.y, -u.ads * 0.12);
+  /* noge: stopala stopajo po krogu v smeri gibanja */
+  for (const l of u.legs) {
+    const ph = u.ph + (l.s > 0 ? Math.PI : 0), sw = Math.cos(ph) * len * 0.62 * k, up = Math.max(0, Math.sin(ph)) * (0.1 + run * 0.16) * k, st = (1 - k) * (l.s > 0 ? 0.1 : -0.1) + u.cr * (l.s > 0 ? 0.2 : -0.16) * (1 - k * 0.6);
+    _S.set(l.s * 0.095, hy - 0.01, u.cr * 0.08); _T.set(l.s * (0.125 + u.cr * 0.05) - u.dx * sw, 0.085 + up, -u.dz * sw + st); _T.y = lerp(_T.y, hy - (l.s > 0 ? 0.62 : 0.78), u.air); _T.z += u.air * (l.s > 0 ? -0.12 : 0.18);
+    if (u.dn > 0.01) { _T.y = lerp(_T.y, l.s > 0 ? 0.085 : 0.1, u.dn); _T.z = lerp(_T.z, l.s > 0 ? -0.3 : 0.42, u.dn); } bend(l, _S, _T, 0.44, 0.42, V(l.s * 0.18, 0.05, -1)); l.f.position.copy(_T); l.f.rotation.x = -up * 1.6 * (-u.dz || 0.2) - u.air * 0.5 - (l.s < 0 ? u.dn * 1.1 : 0) + (u.cr * (l.s > 0 ? -0.55 : 0)) * (1 - k); l.f.rotation.y = -l.s * 0.12;
+  }
+  /* orožje in roke */
+  const q = Math.sin((s.mel || 0) * Math.PI), R = Math.sin((s.rel || 0) * Math.PI), low = run * (1 - u.ads), sh = _S.set(0, 0.47, 0).applyMatrix4(T.matrix).clone(), big = s.w === "rocket" ? 1 : 0, pist = s.w === "pistol" ? 1 : 0, G = u.gun;
+  G.rotation.set(lerp(clamp(s.pitch, -1.2, 1.2) - (1 - u.ads) * 0.05, -0.55, low) - R * 0.5 - u.dn * 0.9, lerp(0.06 * (1 - u.ads), 0.75, low) + q * 0.7, R * 0.3 + low * 0.2, "YXZ"); const c = Math.cos(s.pitch), sn = Math.sin(s.pitch);
+  const gx = lerp(lerp(0.13, 0.07, u.ads), 0.05, low) + big * 0.09, gy = lerp(lerp(-0.13, 0.085, u.ads), -0.17, low) + big * 0.1, gz = lerp(-0.34, -0.36, u.ads) - pist * 0.1 + (s.kick || 0) * 0.05 - q * 0.22; G.position.set(sh.x + gx, sh.y + gy * c - gz * sn, sh.z + gz * c + gy * sn * 0.4); if (u.dn > 0.01) G.position.lerp(_T.set(0.16, 0.42, -0.42), u.dn); if (u.bn > 0.01) { G.position.lerp(_T.set(0.12, 0.92, -0.2), u.bn); G.rotation.x = lerp(G.rotation.x, -0.9, u.bn); } G.updateMatrix();
+  const g2 = GRIP[s.w] || GRIP.rifle, gp = [[0.008, -0.09, 0.05], s.w === "pistol" ? [-0.04, -0.1, 0.02] : [g2[0] - 0.01, g2[1], g2[2]]];
+  u.arms.forEach((a, i) => {
+    const h = u.hands[i]; h.position.set(...gp[i]); if (i) { if (R > 0.02) h.position.y -= R * 0.14; }
+    _S.set(a.s * 0.2, 0.465, 0).applyMatrix4(T.matrix); _T.copy(h.position); _T.x += a.s * 0.025; _T.y -= 0.02; _T.z += 0.04; _T.applyMatrix4(G.matrix);
+    /* daljnogled ali mahanje: roka gre k očem oziroma v zrak */
+    if (i && (u.bn > 0.01 || s.wave)) { const e = s.wave ? V(-0.36, 1.86 + Math.sin(u.t * 9) * 0.03, -0.12).add(V(Math.sin(u.t * 9) * 0.09, 0, 0)) : V(-0.05, hy + 0.71, -0.17), w = s.wave ? 1 : u.bn; _T.lerp(e, w); }
+    bend(a, _S, _T, 0.29, 0.27, V(a.s * (a.s > 0 ? 0.75 : 0.35), -1, 0.25)); if (i && (u.bn > 0.01 || s.wave)) { h.position.copy(_T).sub(G.position).applyQuaternion(_qi.copy(G.quaternion).invert()); }
+  });
+}
+const _qi = new THREE.Quaternion();
+/* ===========================================================
    LETALA, LADJE, NAPRAVE
    =========================================================== */
 const wing = (b, m, x0, x1, z0, z1, z2, z3, y, th, c) => { const g = new THREE.BufferGeometry(), P = [], a = [[x0, z0], [x0, z1], [x1, z3], [x1, z2]]; const top = a.map(([x, z]) => [x, y + th / 2, z]), bot = a.map(([x, z]) => [x, y - th / 2, z]), tri = (p, q, r) => P.push(...p, ...q, ...r), up = (x1 > x0); const q4 = (p, q, r, s) => { if (up) { tri(p, q, r); tri(p, r, s); } else { tri(p, r, q); tri(p, s, r); } }; q4(top[0], top[1], top[2], top[3]); q4(bot[3], bot[2], bot[1], bot[0]); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; q4(top[j], top[i], bot[i], bot[j]); } g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); b.geo(m, g, TM(), c); };
-export function jet(enemy) {
-  const A = enemy ? "#3a3f47" : "#8f9aa3", B = enemy ? "#a82a1e" : "#2f6fb5", D = enemy ? "#22262b" : "#6c7780";
-  const g = part("jet" + !!enemy, (b) => {
+export function jet(enemy, who = 0) {
+  const A = enemy ? "#3a3f47" : "#8f9aa3", B = enemy ? "#a82a1e" : who ? "#ee7a16" : "#2f6fb5", D = enemy ? "#22262b" : "#6c7780";
+  const g = part("jet" + !!enemy + who, (b) => {
     b.cap(M.vc, 0, 0, 0.4, 0.62, 6, A, Math.PI / 2); b.cyl(M.vc, 0, -0.02, -4.4, 0.02, 0.56, 3, A, 14, -Math.PI / 2); b.cyl(M.vc, 0, -0.02, -6.1, 0.015, 0.03, 0.9, "#222", 6, -Math.PI / 2); b.sph(M.vc, 0, 0.5, -1.9, 0.44, enemy ? "#5a1410" : "#12324a", 0.9, 2.6, 16);
     for (const s of [-1, 1]) { b.box(M.vc, s * 0.72, -0.1, 0.2, 0.55, 0.75, 3.4, D); b.box(M.vc, s * 0.72, -0.1, -1.52, 0.42, 0.55, 0.05, "#0c0e10"); b.cyl(M.vc, s * 0.48, 0, 4, 0.42, 0.5, 1.4, "#2a2e32", 14, Math.PI / 2); b.cyl(M.glow, s * 0.48, 0, 4.72, 0.3, 0.3, 0.05, enemy ? "#ff4a1a" : "#59b6ff", 14, Math.PI / 2);
       wing(b, M.vc, s * 0.6, s * 4.9, -1.5, 2.6, 1.7, 2.9, 0, 0.12, A); wing(b, M.vc, s * 3.9, s * 4.9, 0.98, 2.84, 1.7, 2.9, 0.012, 0.13, B); wing(b, M.vc, s * 0.6, s * 2.5, 3, 4.6, 4.3, 5.1, 0, 0.09, A); b.cyl(M.vc, s * 4.95, 0, 1.9, 0.07, 0.07, 2.4, "#e8e8e8", 8, Math.PI / 2);
