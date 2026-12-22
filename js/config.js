@@ -173,6 +173,17 @@ const SITE = {
       game: "games/mojster-palice.html",
     },
     {
+      id: "jekleni-sokol",
+      author: "simon",
+      cover: "assets/jekleni-sokol/cover.webp",
+      title: { sl: "Jekleni sokol", en: "Steel Falcon" },
+      blurb: {
+        sl: "Prava 3D akcija, ki deluje tudi z Xbox kontrolerjem! Ti si vojak, vohun in pilot v boju proti vojski robotov. Zberi osem pušk, ponoči neopazno slikaj skrivna orožja, z reaktivcem sestreli robotska letala in premagaj Jeklenega velikana, visokega kot hiša. Pet misij in preživetje z valovi!",
+        en: "Real 3D action that also works with an Xbox controller! You are a soldier, a spy and a pilot fighting an army of robots. Collect eight weapons, photograph secret weapons unseen at night, shoot down robot planes in your jet and beat the Steel Giant, as tall as a house. Five missions plus wave survival!",
+      },
+      game: "games/jekleni-sokol.html",
+    },
+    {
       id: "angleski-zvezek",
       author: "simon",
       cover: "assets/angleski-zvezek/cover.webp",

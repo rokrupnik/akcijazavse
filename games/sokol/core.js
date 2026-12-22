@@ -1,0 +1,401 @@
+/* ===========================================================
+   JEKLENI SOKOL — jedro: izris (HDR + žarenje), teksture, vnos
+   (Xbox plošček, miška + tipkovnica, dotik), zvok in glasba.
+   Vse se ustvari sproti, brez zunanjih datotek.
+   =========================================================== */
+import * as THREE from "three";
+export { THREE };
+
+export const TAU = Math.PI * 2;
+export const rnd = (a, b) => a + Math.random() * (b - a);
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const pick = (a) => a[Math.floor(Math.random() * a.length)];
+export const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+export const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
+export const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+export const LANG = (() => { try { return localStorage.getItem("azv-lang") === "en" ? "en" : "sl"; } catch (e) { return "sl"; } })();
+export const tr = (sl, en) => (LANG === "en" ? en : sl);
+export const TOUCH = window.matchMedia("(pointer: coarse)").matches;
+export const LITE = TOUCH;
+export const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+/* ---------- nastavitve + napredek ---------- */
+const KEY = "azv-sokol";
+export const save = Object.assign({ diff: 1, sens: 5, inv: false, vol: 7, music: true, assist: true, owned: ["pistol"], done: {}, best: 0 }, (() => {
+  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
+})());
+export function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
+
+/* ===========================================================
+   IZRIS
+   =========================================================== */
+export const canvas = document.getElementById("game");
+export const renderer = new THREE.WebGLRenderer({ canvas, antialias: LITE, powerPreference: "high-performance" });
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+export const scene = new THREE.Scene();
+export const camera = new THREE.PerspectiveCamera(72, 16 / 9, 0.06, 4000);
+scene.add(camera);
+
+const FSV = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
+const fsMat = (u, f) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: FSV, fragmentShader: f, depthTest: false, depthWrite: false });
+const post = {
+  on: !LITE, q: Math.min(window.devicePixelRatio || 1, LITE ? 1.25 : 1.5),
+  bright: fsMat({ t: { value: null }, px: { value: new THREE.Vector2() } }, `varying vec2 vUv; uniform sampler2D t; uniform vec2 px;
+    void main(){ vec3 c = vec3(0.0); for(int i=0;i<4;i++){ vec2 o = vec2(i==0||i==2?-1.:1., i<2?-1.:1.); c += min(texture2D(t, vUv+o*px).rgb, vec3(12.0)); } c *= .25;
+    float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(1.0, 2.2, l), 1.0); }`),
+  blur: fsMat({ t: { value: null }, d: { value: new THREE.Vector2() } }, `varying vec2 vUv; uniform sampler2D t; uniform vec2 d;
+    void main(){ vec3 c = texture2D(t,vUv).rgb*.227; c += (texture2D(t,vUv+d*1.385).rgb+texture2D(t,vUv-d*1.385).rgb)*.316; c += (texture2D(t,vUv+d*3.231).rgb+texture2D(t,vUv-d*3.231).rgb)*.0703; gl_FragColor = vec4(c,1.0); }`),
+  /* senčenje v kotih in stikih (SSAO) iz globine; orožje v roki (d < 0.05) in nebo izpustimo */
+  ao: fsMat({ d: { value: null }, px: { value: new THREE.Vector2() }, tn: { value: new THREE.Vector2() }, nf: { value: new THREE.Vector2() } }, `varying vec2 vUv; uniform sampler2D d; uniform vec2 px, tn, nf;
+    float lz(vec2 u){ float k = texture2D(d,u).r; return nf.x*nf.y/(nf.y-(nf.y-nf.x)*k); }
+    vec3 at(vec2 u){ float z = lz(u); return vec3((u*2.-1.)*tn*z, -z); }
+    void main(){ float k = texture2D(d,vUv).r; if(k < .05 || k > .99999){ gl_FragColor = vec4(1.); return; }
+      vec3 p = at(vUv); float z = -p.z; if(z > 130.){ gl_FragColor = vec4(1.); return; }
+      vec3 l = p-at(vUv-vec2(px.x,0.)), r = at(vUv+vec2(px.x,0.))-p, b = p-at(vUv-vec2(0.,px.y)), t = at(vUv+vec2(0.,px.y))-p;
+      vec3 n = normalize(cross(abs(l.z)<abs(r.z)?l:r, abs(b.z)<abs(t.z)?b:t));
+      float a0 = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))))*6.2832, R = 1.1, s = 0.; vec2 sr = min(vec2(R/z)*.5/tn, vec2(.16));
+      for(int i=0;i<16;i++){ float f = (float(i)+.5)/16., a = a0+float(i)*2.39996; vec2 u = vUv+vec2(cos(a),sin(a))*sr*f; float ku = texture2D(d,u).r; if(ku < .05) continue; vec3 v = at(u)-p; float vv = dot(v,v); s += max(0., dot(n,v)-.012*z*.25-.015)/(vv+.06)*max(0., 1.-vv/(R*R)); }
+      float ao = clamp(1.-s*.34, 0., 1.); gl_FragColor = vec4(mix(ao, 1., smoothstep(60.,130.,z)),0.,0.,1.); }`),
+  aob: fsMat({ t: { value: null }, d: { value: null }, px: { value: new THREE.Vector2() }, nf: { value: new THREE.Vector2() } }, `varying vec2 vUv; uniform sampler2D t, d; uniform vec2 px, nf;
+    float lz(vec2 u){ float k = texture2D(d,u).r; return nf.x*nf.y/(nf.y-(nf.y-nf.x)*k); }
+    void main(){ float z = lz(vUv), s = 0., w = 0.; for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++){ vec2 u = vUv+vec2(float(i),float(j))*px; float k = 1./(1.+abs(lz(u)-z)*14./(1.+z*.08)); s += texture2D(t,u).r*k; w += k; } gl_FragColor = vec4(s/w,0.,0.,1.); }`),
+  /* sončni žarki med drevesi in stavbami */
+  ray: fsMat({ d: { value: null }, s: { value: new THREE.Vector3() }, asp: { value: 1.7 } }, `varying vec2 vUv; uniform sampler2D d; uniform vec3 s; uniform float asp;
+    void main(){ vec2 u = vUv, st = (s.xy-vUv)/36.; float j = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))), v = 0., w = 1.; u += st*j;
+      for(int i=0;i<36;i++){ vec2 q = (u-s.xy)*vec2(asp,1.); v += step(.99999, texture2D(d,clamp(u,0.,1.)).r)*exp(-dot(q,q)*7.)*w; w *= .972; u += st; } gl_FragColor = vec4(vec3(v/24.*s.z),1.); }`),
+  comp: fsMat({ t: { value: null }, b1: { value: null }, b2: { value: null }, ao: { value: null }, ry: { value: null }, rc: { value: new THREE.Color() }, px: { value: new THREE.Vector2() }, tm: { value: 0 }, vig: { value: 0.75 } }, `varying vec2 vUv; uniform sampler2D t, b1, b2, ao, ry; uniform float vig, tm; uniform vec3 rc; uniform vec2 px;
+    void main(){ vec3 c = texture2D(t,vUv).rgb; vec3 m = (texture2D(t,vUv+vec2(px.x,0.)).rgb+texture2D(t,vUv-vec2(px.x,0.)).rgb+texture2D(t,vUv+vec2(0.,px.y)).rgb+texture2D(t,vUv-vec2(0.,px.y)).rgb)*.25; c = max(c+clamp(c-m,-.12,.12)*.45, 0.);
+    float a = texture2D(ao,vUv).r, lm = dot(c, vec3(.3,.59,.11)); c *= mix(vec3(a*.96,a*.98,a), vec3(1.), smoothstep(.5,2.4,lm)*.55);
+    c += texture2D(b1,vUv).rgb*.4 + texture2D(b2,vUv).rgb*.5 + rc*texture2D(ry,vUv).r; vec2 q = vUv-.5; c *= 1.0 - dot(q,q)*vig;
+    float g = dot(c, vec3(.3,.59,.11)); c = mix(vec3(g), c, 1.06); c = mix(c*vec3(.95,.99,1.07), c*vec3(1.05,1.,.95), smoothstep(.03,.7,g));
+    c *= 1. + (fract(sin(dot(vUv+tm, vec2(12.9898,78.233)))*43758.5453)-.5)*.035; gl_FragColor = vec4(c,1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    }`),
+};
+const fsScene = new THREE.Scene(), fsCam = new THREE.Camera(), fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post.comp);
+fsQuad.frustumCulled = false; fsScene.add(fsQuad);
+let rt = [];
+function makeTargets(w, h) {
+  rt.forEach((r) => r.dispose()); rt = [];
+  if (!post.on) return;
+  const o = { type: THREE.HalfFloatType, depthBuffer: false };
+  const dt = new THREE.DepthTexture(w, h); dt.type = THREE.UnsignedIntType; rt = [new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: dt })];
+  for (const k of [4, 4, 12, 12]) rt.push(new THREE.WebGLRenderTarget(Math.max(2, w / k | 0), Math.max(2, h / k | 0), o));
+  for (const k of [2, 2, 4]) rt.push(new THREE.WebGLRenderTarget(Math.max(2, w / k | 0), Math.max(2, h / k | 0), { depthBuffer: false }));
+}
+/* sonce za žarke: smer in barva (nastavi svet) */
+export const shaft = { dir: new THREE.Vector3(0, 1, 0), col: new THREE.Color(0, 0, 0) }; const _sv = new THREE.Vector3(), _cf = new THREE.Vector3();
+export function resize() {
+  const w = canvas.clientWidth || 900, h = canvas.clientHeight || 506;
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.setPixelRatio(post.q); renderer.setSize(w, h, false);
+  makeTargets(Math.floor(w * post.q), Math.floor(h * post.q));
+}
+function pass(m, target) { fsQuad.material = m; renderer.setRenderTarget(target); renderer.render(fsScene, fsCam); }
+export function render() {
+  if (!post.on) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+  renderer.setRenderTarget(rt[0]); renderer.render(scene, camera);
+  post.bright.uniforms.t.value = rt[0].texture; post.bright.uniforms.px.value.set(1 / rt[0].width, 1 / rt[0].height); pass(post.bright, rt[1]);
+  const blur = (a, b, dx, dy) => { post.blur.uniforms.t.value = a.texture; post.blur.uniforms.d.value.set(dx / a.width, dy / a.height); pass(post.blur, b); };
+  blur(rt[1], rt[2], 1, 0); blur(rt[2], rt[1], 0, 1);
+  blur(rt[1], rt[3], 1, 0); blur(rt[3], rt[4], 0, 1); blur(rt[4], rt[3], 1.6, 0); blur(rt[3], rt[4], 0, 1.6);
+  const D = rt[0].depthTexture, A = post.ao.uniforms, B = post.aob.uniforms, tn = Math.tan(camera.fov * Math.PI / 360);
+  A.d.value = B.d.value = post.ray.uniforms.d.value = D; A.px.value.set(1 / rt[0].width, 1 / rt[0].height); B.px.value.set(1 / rt[5].width, 1 / rt[5].height); A.tn.value.set(tn * camera.aspect, tn); A.nf.value.set(camera.near, camera.far); B.nf.value.copy(A.nf.value);
+  pass(post.ao, rt[5]); B.t.value = rt[5].texture; pass(post.aob, rt[6]);
+  camera.getWorldDirection(_cf); const f = _cf.dot(shaft.dir), S = post.ray.uniforms.s.value; if (f > 0.05) { _sv.copy(camera.position).addScaledVector(shaft.dir, 900).project(camera); S.set(_sv.x * 0.5 + 0.5, _sv.y * 0.5 + 0.5, Math.min(1, (f - 0.05) * 2.5)); } else S.z = 0;
+  post.ray.uniforms.asp.value = camera.aspect; pass(post.ray, rt[7]);
+  const u = post.comp.uniforms; u.ao.value = rt[6].texture; u.ry.value = rt[7].texture; u.rc.value.copy(shaft.col); u.px.value.copy(A.px.value); u.tm.value = (u.tm.value + 0.137) % 1; u.t.value = rt[0].texture; u.b1.value = rt[1].texture; u.b2.value = rt[4].texture;
+  pass(post.comp, null);
+}
+/* samodejno znižanje kakovosti na počasnejših napravah */
+let slowT = 0, okT = 0;
+export function autoQuality(ms) {
+  if (ms > 200 || document.hidden) return;
+  slowT = Math.max(0, slowT + (ms > (post.q > 1 ? 25 : 37) ? ms : -ms * 1.5)); okT += ms;
+  if (slowT < 2500 || okT < 4000) return;
+  slowT = 0; okT = 0;
+  if (post.q > 1) post.q = 1; else if (post.on) { post.on = false; scene.traverse((o) => { if (o.isDirectionalLight && o.shadow.map) { o.shadow.mapSize.set(2048, 2048); o.shadow.map.dispose(); o.shadow.map = null; } }); }
+  else if (post.q > 0.65) post.q = Math.max(0.65, post.q - 0.2); else return;
+  resize();
+}
+new ResizeObserver(resize).observe(canvas); resize();
+
+/* ===========================================================
+   TEKSTURE + MATERIALI
+   =========================================================== */
+export function tex(size, paint, rx = 1, ry = 1, srgb = true) {
+  const c = document.createElement("canvas"), K = srgb && size >= 256 && !LITE ? 2 : 1, x = c.getContext("2d"); c.width = c.height = size * K; x.scale(K, K); paint(x, size);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8;
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+/* relief (normalna mapa) in hrapavost iz svetlosti teksture */
+function relief(t, k, rg = 0) {
+  const s = t.image.width, src = t.image.getContext("2d").getImageData(0, 0, s, s).data, mk = () => { const c = document.createElement("canvas"); c.width = c.height = s; return c; }, h = new Float32Array(s * s);
+  for (let i = 0; i < s * s; i++) h[i] = (src[i * 4] * 0.3 + src[i * 4 + 1] * 0.59 + src[i * 4 + 2] * 0.11) / 255;
+  const out = (f) => { const c = mk(), x = c.getContext("2d"), id = x.createImageData(s, s); f(id.data); x.putImageData(id, 0, 0); const q = new THREE.CanvasTexture(c); q.wrapS = q.wrapT = THREE.RepeatWrapping; q.anisotropy = 8; return q; };
+  const n = out((d) => { for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const q = (j * s + i) * 4, a = (h[j * s + (i + 1) % s] - h[j * s + (i + s - 1) % s]) * k, b = (h[((j + 1) % s) * s + i] - h[((j + s - 1) % s) * s + i]) * k, l = 1 / Math.hypot(a, b, 1); d[q] = 128 - a * l * 127; d[q + 1] = 128 + b * l * 127; d[q + 2] = 128 + l * 127; d[q + 3] = 255; } });
+  const r = rg ? out((d) => { for (let i = 0; i < s * s; i++) { const v = 255 * Math.min(1, Math.max(0, 1 - rg * h[i])); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; } }) : null;
+  return [n, r];
+}
+function speck(x, s, base, cols, n, r) {
+  x.fillStyle = base; x.fillRect(0, 0, s, s);
+  for (let i = 0; i < n; i++) {
+    x.globalAlpha = rnd(0.05, 0.3); x.fillStyle = pick(cols); const a = rnd(0, s), b = rnd(0, s), q = rnd(0.6, r);
+    for (const dx of [-s, 0, s]) for (const dy of [-s, 0, s]) { if (a + dx < -r || a + dx > s + r || b + dy < -r || b + dy > s + r) continue; x.beginPath(); x.arc(a + dx, b + dy, q, 0, TAU); x.fill(); }
+  }
+  x.globalAlpha = 1;
+}
+const GR = ["#fff", "#888", "#ccc", "#666"];
+const T = {
+  concrete: tex(256, (x, s) => { speck(x, s, "#c4c4c0", GR, 4200, 2); x.strokeStyle = "rgba(40,40,40,.5)"; x.lineWidth = 2; x.strokeRect(0, 0, s, s); x.fillStyle = "rgba(40,40,40,.45)"; for (const a of [30, s - 30]) for (const b of [30, s - 30]) { x.beginPath(); x.arc(a, b, 4, 0, TAU); x.fill(); }
+    for (let i = 0; i < 14; i++) { x.globalAlpha = 0.1; x.fillStyle = "#3a3020"; x.fillRect(rnd(0, s), 0, rnd(2, 9), rnd(20, 190)); } x.globalAlpha = 1; }),
+  metal: tex(256, (x, s) => { speck(x, s, "#cfd3d6", GR, 700, 3); x.lineWidth = 3; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { x.strokeStyle = "rgba(20,24,28,.6)"; x.strokeRect(i * 128 + 1, j * 128 + 1, 126, 126); x.fillStyle = "rgba(20,24,28,.55)"; for (const a of [10, 118]) for (const b of [10, 118]) { x.beginPath(); x.arc(i * 128 + a, j * 128 + b, 3, 0, TAU); x.fill(); } }
+    x.strokeStyle = "rgba(90,50,20,.18)"; for (let i = 0; i < 26; i++) { x.beginPath(); const a = rnd(0, s), b = rnd(0, s); x.moveTo(a, b); x.lineTo(a + rnd(-3, 3), b + rnd(10, 60)); x.stroke(); } }),
+  corr: tex(256, (x, s) => { for (let i = 0; i < s; i++) { const k = 0.5 + 0.5 * Math.sin(i / s * TAU * 8); const g = 150 + k * 90 | 0; x.fillStyle = `rgb(${g},${g},${g})`; x.fillRect(i, 0, 1, s); } x.globalAlpha = 0.16; for (let i = 0; i < 40; i++) { x.fillStyle = "#4a2a10"; x.fillRect(rnd(0, s), rnd(0, s), rnd(2, 8), rnd(8, 70)); } x.globalAlpha = 1; }),
+  wood: tex(256, (x, s) => { for (let i = 0; i < 4; i++) { const g = rnd(175, 215) | 0; x.fillStyle = `rgb(${g},${g * 0.86 | 0},${g * 0.68 | 0})`; x.fillRect(0, i * 64, s, 64); x.strokeStyle = "rgba(60,35,15,.25)"; x.lineWidth = 1.5; for (let k = 0; k < 9; k++) { const y = i * 64 + rnd(4, 60); x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(80, y + rnd(-5, 5), 170, y + rnd(-5, 5), s, y); x.stroke(); } x.fillStyle = "rgba(20,10,0,.75)"; x.fillRect(0, i * 64, s, 3); } }),
+  camo: tex(256, (x, s) => { x.fillStyle = "#6f7a4b"; x.fillRect(0, 0, s, s); for (const c of ["#46532f", "#8b8258", "#2f3824"]) for (let i = 0; i < 9; i++) { x.fillStyle = c; x.beginPath(); const a = rnd(0, s), b = rnd(0, s); for (let k = 0; k < 9; k++) x.lineTo(a + Math.cos(k / 9 * TAU) * rnd(12, 42), b + Math.sin(k / 9 * TAU) * rnd(8, 26)); x.fill(); } }),
+  bags: tex(256, (x, s) => { x.fillStyle = "#6b5a3a"; x.fillRect(0, 0, s, s); for (let j = 0; j < 4; j++) for (let i = -1; i < 3; i++) { const a = i * 100 + (j % 2) * 50, g = x.createLinearGradient(0, j * 64, 0, j * 64 + 62); g.addColorStop(0, "#cdb88a"); g.addColorStop(0.5, "#b49c6a"); g.addColorStop(1, "#7e6a42"); x.fillStyle = g; x.beginPath(); x.roundRect(a + 2, j * 64 + 2, 95, 60, 24); x.fill(); } }),
+  ground: tex(512, (x, s) => { speck(x, s, "#c8c8c8", ["#fff", "#777", "#999", "#e8e8e8", "#5a5a5a"], 5200, 5); }),
+  /* odrgnjena barva / kovina za orožje, robote in letala */
+  wear: tex(256, (x, s) => { speck(x, s, "#e6e6e6", ["#fff", "#b8b8b8", "#d0d0d0", "#a5a5a5"], 2600, 2.4); x.lineCap = "round"; for (let i = 0; i < 90; i++) { x.globalAlpha = rnd(0.08, 0.4); x.strokeStyle = pick(["#fff", "#fff", "#8a8a8a"]); x.lineWidth = rnd(0.3, 1.1); const a = rnd(0, s), b = rnd(0, s), q = rnd(0, TAU), l = rnd(4, 34); x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(q) * l, b + Math.sin(q) * l); x.stroke(); } for (let i = 0; i < 9; i++) { const a = rnd(20, s - 20), b = rnd(20, s - 20), r = rnd(12, 40), g = x.createRadialGradient(a, b, 0, a, b, r); g.addColorStop(0, "rgba(90,84,74,.28)"); g.addColorStop(1, "rgba(90,84,74,0)"); x.globalAlpha = 1; x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2); } x.globalAlpha = 1; }),
+  /* listje na prosojnih ploskvah */
+  leaf: tex(256, (x, s) => { for (let i = 0; i < 210; i++) { const a = rnd(0, TAU), d = Math.sqrt(Math.random()) * 104, px = s / 2 + Math.cos(a) * d, py = s / 2 + Math.sin(a) * d, L = rnd(11, 20), v = rnd(130, 255) | 0; x.save(); x.translate(px, py); x.rotate(a + rnd(-0.9, 0.9)); x.fillStyle = `rgb(${v * 0.93 | 0},${v},${v * 0.78 | 0})`; x.beginPath(); x.moveTo(-L, 0); x.quadraticCurveTo(0, -L * 0.62, L, 0); x.quadraticCurveTo(0, L * 0.62, -L, 0); x.fill(); x.strokeStyle = "rgba(40,60,20,.35)"; x.lineWidth = 1; x.beginPath(); x.moveTo(-L, 0); x.lineTo(L * 0.8, 0); x.stroke(); x.restore(); } }),
+  frond: tex(256, (x, s) => { x.lineCap = "round"; for (let i = 0; i < 46; i++) { const y = s - 6 - i * 5.3, k = i / 46, L = 118 * Math.sin(Math.min(1, k * 1.5 + 0.28) * 1.57) * (1 - Math.pow(k, 4)); for (const d of [-1, 1]) { const v = rnd(165, 250) | 0; x.fillStyle = `rgb(${v * 0.95 | 0},${v},${v * 0.72 | 0})`; x.beginPath(); x.moveTo(s / 2, y + 4); x.quadraticCurveTo(s / 2 + d * L * 0.55, y - 20, s / 2 + d * L, y - 22 + rnd(-4, 8)); x.quadraticCurveTo(s / 2 + d * L * 0.5, y - 8, s / 2, y - 3); x.fill(); } } x.strokeStyle = "#b9b070"; x.lineWidth = 4; x.beginPath(); x.moveTo(s / 2, s); x.lineTo(s / 2, 10); x.stroke(); }),
+  needle: tex(256, (x, s) => { x.lineCap = "round"; const tw = (ax, ay, a, L, n) => { x.strokeStyle = "#8a7050"; x.lineWidth = 3; x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax + Math.cos(a) * L, ay + Math.sin(a) * L); x.stroke(); for (let i = 0; i < n; i++) { const t = i / n * L, v = rnd(140, 255) | 0; x.strokeStyle = `rgb(${v * 0.86 | 0},${v},${v * 0.86 | 0})`; x.lineWidth = rnd(1.6, 2.6); for (const d of [-1, 1]) { const q = a + d * rnd(0.6, 1), l = rnd(14, 22) * (1 - i / n * 0.4); x.beginPath(); x.moveTo(ax + Math.cos(a) * t, ay + Math.sin(a) * t); x.lineTo(ax + Math.cos(a) * t + Math.cos(q) * l, ay + Math.sin(a) * t + Math.sin(q) * l); x.stroke(); } } }; tw(s / 2, s - 4, -Math.PI / 2, s - 30, 90); for (let i = 0; i < 9; i++) for (const d of [-1, 1]) tw(s / 2, s - 20 - i * 23, -Math.PI / 2 + d * 0.95, 104 * (1 - i / 11), 44); }),
+  dot: tex(64, (x) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.35, "rgba(255,255,255,.55)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }),
+  smoke: tex(128, (x) => { for (let i = 0; i < 42; i++) { const a = rnd(0, TAU), d = rnd(0, 34), r = rnd(12, 28), px = 64 + Math.cos(a) * d, py = 64 + Math.sin(a) * d, g = x.createRadialGradient(px, py, 0, px, py, r), v = rnd(190, 255) | 0; g.addColorStop(0, `rgba(${v},${v},${v},.22)`); g.addColorStop(1, `rgba(${v},${v},${v},0)`); x.fillStyle = g; x.fillRect(0, 0, 128, 128); } }),
+  ring: tex(128, (x) => { const g = x.createRadialGradient(64, 64, 36, 64, 64, 63); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(0.75, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }),
+};
+export { T };
+const sm = (t, scale, o) => { const { rel = 2.4, rg = 0, ...r } = o || {}, [n, q] = LITE ? [null, null] : relief(t, rel, rg), m = new THREE.MeshStandardMaterial(Object.assign({ map: t, normalMap: n, roughnessMap: q, vertexColors: true, roughness: 0.85, metalness: 0 }, r)); m.userData.s = scale; return m; };
+/* listje: normala vedno navzven (brez temnih hrbtnih strani), rob brez črne obrobe */
+export const wind = { value: 0 };
+const leafy = (t, o) => { t.premultiplyAlpha = true; t.needsUpdate = true; const m = new THREE.MeshStandardMaterial(Object.assign({ map: t, vertexColors: true, roughness: 0.8, metalness: 0, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide, alphaTest: 0.42 }, o)); m.onBeforeCompile = (s) => { s.uniforms.wt = wind; s.vertexShader = "uniform float wt;\n" + s.vertexShader.replace("#include <begin_vertex>", "vec3 transformed = position; { vec4 wp = instanceMatrix * vec4(position,1.); float k = smoothstep(.2,6.,position.y); transformed.x += (sin(wt*1.3+wp.x*.2+wp.z*.3)*.09+sin(wt*4.+wp.x*2.+wp.y*3.)*.025)*k; transformed.y += sin(wt*3.1+wp.z*2.+wp.x)*.025*k; }"); s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", "vec4 lf = texture2D(map, vMapUv); diffuseColor.rgb *= lf.rgb/max(lf.a,.35)*1.25; diffuseColor.a = lf.a;").replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("gl_FrontFacing ? 1.0 : - 1.0", "1.0")); }; return m; };
+
+export const M = {
+  concrete: sm(T.concrete, 3), metal: sm(T.metal, 2.4, { roughness: 0.6, metalness: 0.6, rg: 0.45 }), corr: sm(T.corr, 2.6, { roughness: 0.7, metalness: 0.35, rel: 5, rg: 0.35 }),
+  wood: sm(T.wood, 1.4), camo: sm(T.camo, 3, { rel: 0 }), bags: sm(T.bags, 1.3, { rel: 5, roughness: 0.95 }),
+  leaf: leafy(T.leaf), frond: leafy(T.frond, { alphaTest: 0.35 }), needle: leafy(T.needle, { alphaTest: 0.35 }),
+  vc: sm(T.wear, 0.7, { roughness: 0.78, metalness: 0.35, rel: 0.9, rg: 0.5, envMapIntensity: 0.6 }),
+  matte: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }),
+  flat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, flatShading: true }),
+  glow: new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.6, 2.6, 2.6), fog: false }),
+  white: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.4, 1.3) }),
+};
+
+M.concrete.userData.bev = M.corr.userData.bev = M.glow.userData.bev = 0;   // stene iz več kosov ostanejo ravne
+/* ---------- združevanje geometrije: en izris na material ---------- */
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _n = new THREE.Matrix3();
+export const TM = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz, "YXZ")), _s.set(sx, sy, sz));
+const FACES = [[0, 1, 2, 1, 0, 0], [0, 1, 2, -1, 0, 0], [2, 0, 1, 0, 1, 0], [2, 0, 1, 0, -1, 0], [1, 0, 2, 0, 0, 1], [1, 0, 2, 0, 0, -1]];
+/* vsaka ploskev se skrči za r, vmes se napnejo robni trakovi; normale ostanejo od ploskev, zato je rob videti zaobljen */
+let bevIdx = null;
+function bevel(g, r) {
+  const P = g.attributes.position, N = g.attributes.normal, ax = (i) => (Math.abs(N.getX(i)) > 0.5 ? 0 : Math.abs(N.getY(i)) > 0.5 ? 1 : 2);
+  if (!bevIdx) {
+    const v = [{}, {}, {}], K = (s) => s.join(); for (let i = 0; i < 24; i++) v[ax(i)][K([P.getX(i), P.getY(i), P.getZ(i)].map(Math.sign))] = i;
+    const out = Array.from(g.index.array), nv = (i) => new THREE.Vector3().fromBufferAttribute(N, i), pv = (i) => new THREE.Vector3().fromBufferAttribute(P, i).multiplyScalar(1).addScaledVector(nv(i), 0.1 * Math.max(...[P.getX(i), P.getY(i), P.getZ(i)].map(Math.abs)));
+    const tri = (a, b, c) => { const A = pv(a), n = pv(b).sub(A).cross(pv(c).sub(A)), m = nv(a).add(nv(b)).add(nv(c)); n.dot(m) > 0 ? out.push(a, b, c) : out.push(a, c, b); };
+    for (let k = 0; k < 3; k++) { const i = (k + 1) % 3, j = (k + 2) % 3; for (const si of [-1, 1]) for (const sj of [-1, 1]) { const a = [], b = []; a[i] = b[i] = si; a[j] = b[j] = sj; a[k] = -1; b[k] = 1; const q = [v[i][K(a)], v[i][K(b)], v[j][K(b)], v[j][K(a)]]; tri(q[0], q[1], q[2]); tri(q[0], q[2], q[3]); } }
+    for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) { const k = K([a, b, c]); tri(v[0][k], v[1][k], v[2][k]); }
+    bevIdx = out;
+  }
+  for (let i = 0; i < 24; i++) { const a = ax(i), q = [P.getX(i), P.getY(i), P.getZ(i)]; for (let k = 0; k < 3; k++) if (k !== a) q[k] -= Math.sign(q[k]) * r; P.setXYZ(i, ...q); }
+  g.setIndex(bevIdx);
+}
+export class Batch {
+  constructor(base) { this.m = new Map(); this.base = base || null; }
+  _g(mat) { let g = this.m.get(mat); if (!g) this.m.set(mat, g = { p: [], n: [], u: [], c: [], i: [] }); return g; }
+  geo(mat, geometry, mtx, color = "#ffffff") {
+    const g = this._g(mat), P = geometry.attributes.position, N = geometry.attributes.normal, U = geometry.attributes.uv, o = g.p.length / 3;
+    const mm = this.base ? _m.multiplyMatrices(this.base, mtx) : _m.copy(mtx); _n.getNormalMatrix(mm); _c.set(color);
+    for (let i = 0; i < P.count; i++) {
+      _p.fromBufferAttribute(P, i).applyMatrix4(mm); g.p.push(_p.x, _p.y, _p.z);
+      _p.fromBufferAttribute(N, i).applyMatrix3(_n).normalize(); g.n.push(_p.x, _p.y, _p.z);
+      g.u.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0); g.c.push(_c.r, _c.g, _c.b);
+    }
+    if (geometry.index) for (let i = 0; i < geometry.index.count; i++) g.i.push(o + geometry.index.getX(i)); else for (let i = 0; i < P.count; i++) g.i.push(o + i);
+    return this;
+  }
+  /* kvader s teksturo v pravem merilu in posnetimi robovi; (x,y,z) = središče */
+  box(mat, x, y, z, w, h, d, color = "#ffffff", ry = 0, rx = 0, rz = 0) {
+    const g = new THREE.BoxGeometry(w, h, d), s = mat.userData.s || 1, U = g.attributes.uv, dim = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+    for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) U.setXY(f * 4 + k, U.getX(f * 4 + k) * dim[f][0] / s, U.getY(f * 4 + k) * dim[f][1] / s);
+    const mn = Math.min(w, h, d); if (mn > 0.008 && mat.userData.bev !== 0) bevel(g, Math.min(mat === M.bags ? 0.12 : mat === M.wood ? 0.01 : 0.035, mn * 0.2)); this.geo(mat, g, TM(x, y, z, rx, ry, rz), color); g.dispose(); return this;
+  }
+  cyl(mat, x, y, z, r1, r2, h, color, seg = 12, rx = 0, ry = 0, rz = 0) { const g = new THREE.CylinderGeometry(r1, r2, h, seg); this.geo(mat, g, TM(x, y, z, rx, ry, rz), color); g.dispose(); return this; }
+  sph(mat, x, y, z, r, color, sy = 1, sz = 1, seg = 14) { const g = new THREE.SphereGeometry(r, seg, Math.max(6, seg * 0.7 | 0)); this.geo(mat, g, TM(x, y, z, 0, 0, 0, 1, sy, sz), color); g.dispose(); return this; }
+  cap(mat, x, y, z, r, len, color, rx = 0, ry = 0, rz = 0) { const g = new THREE.CapsuleGeometry(r, len, 3, 10); this.geo(mat, g, TM(x, y, z, rx, ry, rz), color); g.dispose(); return this; }
+  geoms() {
+    const out = [];
+    for (const [mat, g] of this.m) {
+      const b = new THREE.BufferGeometry();
+      b.setAttribute("position", new THREE.Float32BufferAttribute(g.p, 3)); b.setAttribute("normal", new THREE.Float32BufferAttribute(g.n, 3));
+      b.setAttribute("uv", new THREE.Float32BufferAttribute(g.u, 2)); b.setAttribute("color", new THREE.Float32BufferAttribute(g.c, 3)); b.setIndex(g.i);
+      out.push([mat, b]);
+    }
+    return out;
+  }
+  build(shadow = true) {
+    const grp = new THREE.Group();
+    for (const [mat, b] of this.geoms()) { const m = new THREE.Mesh(b, mat); m.castShadow = shadow && mat !== M.glow; m.receiveShadow = mat !== M.glow; grp.add(m); }
+    return grp;
+  }
+}
+export function freeTree(root) { root.traverse((o) => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
+
+/* ===========================================================
+   VNOS: Xbox plošček, tipkovnica + miška, dotik
+   =========================================================== */
+const ACT = ["fire", "aim", "jump", "crouch", "use", "reload", "next", "prev", "nade", "melee", "binoc", "nv", "pause", "sprint", "ok", "back", "up", "down", "left", "right"];
+export const inp = { mx: 0, my: 0, lx: 0, ly: 0, sx: 0, sy: 0, dev: TOUCH ? "touch" : "kb", pad: null, now: {}, was: {}, slot: -1, locked: false, wantLock: false };
+const kd = {}, tch = {}; let mdx = 0, mdy = 0, wheel = 0, tdx = 0, tdy = 0;
+const KEYMAP = { fire: ["enter"], jump: [" "], crouch: ["c", "control"], use: ["e"], reload: ["r"], next: ["q"], nade: ["g"], melee: ["f", "v"], binoc: ["b"], nv: ["n"], pause: ["p", "escape"], sprint: ["shift"], ok: ["enter", " "], back: ["escape", "backspace"], up: ["arrowup", "w"], down: ["arrowdown", "s"], left: ["arrowleft", "a"], right: ["arrowright", "d"] };
+const PADMAP = { fire: 7, aim: 6, jump: 0, crouch: 1, use: 2, reload: 2, next: 3, nade: 4, melee: 5, pause: 9, sprint: 10, ok: 0, back: 1, up: 12, down: 13, left: 14, right: 15, dU: 12, dD: 13, dL: 14, dR: 15 };
+window.addEventListener("keydown", (e) => {
+  if (e.target && /input|select|textarea/i.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase(); if (!e.repeat) kd[k] = true; inp.dev = "kb";
+  if (k >= "1" && k <= "8") inp.slot = +k - 1;
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k) || (inp.locked && k !== "escape")) e.preventDefault();
+});
+window.addEventListener("keyup", (e) => { kd[e.key.toLowerCase()] = false; });
+window.addEventListener("blur", () => { for (const k in kd) kd[k] = false; });
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+export function lock() { if (TOUCH || inp.dev === "pad") return; try { const p = canvas.requestPointerLock && canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+export function unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
+document.addEventListener("pointerlockchange", () => { const l = document.pointerLockElement === canvas; if (inp.locked && !l && inp.wantLock) inp.lost = true; inp.locked = l; });
+let dragId = null, dragX = 0, dragY = 0;
+canvas.addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "mouse") { inp.dev = "kb"; if (inp.wantLock && !inp.locked) { lock(); if (e.button === 0) kd.m0 = true; } else kd["m" + e.button] = true; if (!inp.locked) { dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY; } }
+  else { inp.dev = "touch"; dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY; }
+});
+window.addEventListener("mousedown", (e) => { if (inp.locked) kd["m" + e.button] = true; });
+window.addEventListener("mouseup", (e) => { kd["m" + e.button] = false; });
+window.addEventListener("mousemove", (e) => { if (inp.locked && Math.abs(e.movementX) < 300) { mdx += e.movementX; mdy += e.movementY; } });
+window.addEventListener("pointermove", (e) => { if (e.pointerId === dragId && !inp.locked) { tdx += e.clientX - dragX; tdy += e.clientY - dragY; dragX = e.clientX; dragY = e.clientY; } });
+["pointerup", "pointercancel"].forEach((n) => window.addEventListener(n, (e) => { if (e.pointerId === dragId) dragId = null; }));
+canvas.addEventListener("wheel", (e) => { if (inp.wantLock) { e.preventDefault(); wheel += Math.sign(e.deltaY); } }, { passive: false });
+export function touchBtn(el, act) {
+  let id = null, lx = 0, ly = 0;
+  el.addEventListener("pointerdown", (e) => { e.preventDefault(); inp.dev = "touch"; tch[act] = true; id = e.pointerId; lx = e.clientX; ly = e.clientY; try { el.setPointerCapture(id); } catch (x) {} });
+  el.addEventListener("pointermove", (e) => { if (e.pointerId === id) { tdx += e.clientX - lx; tdy += e.clientY - ly; lx = e.clientX; ly = e.clientY; } });
+  ["pointerup", "pointercancel"].forEach((n) => el.addEventListener(n, () => { tch[act] = false; id = null; }));
+}
+const dz = (x, y) => { const l = Math.hypot(x, y); if (l < 0.17) return [0, 0]; const k = Math.min(1, (l - 0.17) / 0.8) / l; return [x * k, y * k]; };
+export function pollInput(dt) {
+  inp.was = inp.now; const n = inp.now = {};
+  for (const a of ACT) n[a] = !!tch[a] || (KEYMAP[a] || []).some((k) => kd[k]);
+  if (kd.m0 && inp.wantLock) n.fire = true; if (kd.m2) n.aim = true;
+  if (inp.locked && inp.wantLock) n.back = false;
+  let mx = (kd.d ? 1 : 0) - (kd.a ? 1 : 0), my = (kd.w ? 1 : 0) - (kd.s ? 1 : 0);
+  const s = 0.4 + save.sens * 0.12; let lx = mdx * 0.0022 * s, ly = mdy * 0.0022 * s;
+  lx += tdx * 0.0062 * s; ly += tdy * 0.0062 * s;
+  const ax = (kd.arrowright ? 1 : 0) - (kd.arrowleft ? 1 : 0), ay = (kd.arrowdown ? 1 : 0) - (kd.arrowup ? 1 : 0);
+  lx += ax * 2 * dt * s; ly += ay * 1.3 * dt * s; inp.sx = ax; inp.sy = ay; inp.dx = mdx * 0.004 * s + tdx * 0.012; inp.dy = mdy * 0.004 * s + tdy * 0.012;
+  mdx = mdy = tdx = tdy = 0;
+  if (wheel) { n[wheel > 0 ? "next" : "prev"] = true; inp.was[wheel > 0 ? "next" : "prev"] = false; wheel = 0; }
+  const joy = window.azvJoystick; if (joy && joy.active) { mx += joy.x; my -= joy.y; inp.dev = "touch"; if (Math.hypot(joy.x, joy.y) > 0.96 && -joy.y > 0.75) n.sprint = true; }
+  let gp = null; try { for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g && g.connected && g.buttons.length >= 10 && (!gp || g.mapping === "standard" && gp.mapping !== "standard")) gp = g; } catch (e) {}
+  inp.pad = gp;
+  if (gp) {
+    const b = (i) => { const q = gp.buttons[i]; return !!q && (q.pressed || q.value > 0.35); };
+    const [gx, gy] = dz(gp.axes[0] || 0, gp.axes[1] || 0), [rx, ry] = dz(gp.axes[2] || 0, gp.axes[3] || 0);
+    if (gx || gy || rx || ry || gp.buttons.some((q) => q.pressed)) inp.dev = "pad";
+    for (const a in PADMAP) if (b(PADMAP[a])) n[a] = true;
+    if (b(8)) n.pause = true; if (b(11)) n.binoc = true;
+    mx += gx; my -= gy; const cv = (v) => v * Math.abs(v) * 0.75 + v * 0.25;
+    lx += cv(rx) * 3.6 * dt * s; ly += cv(ry) * 2.4 * dt * s; inp.sx += rx; inp.sy += ry;
+    if (gy < -0.6) n.navU = true; if (gy > 0.6) n.navD = true; if (gx < -0.6) n.navL = true; if (gx > 0.6) n.navR = true;
+  }
+  const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
+  inp.mx = mx; inp.my = my; inp.lx = lx; inp.ly = save.inv ? -ly : ly;
+}
+export const hit = (a) => !!inp.now[a] && !inp.was[a];
+export const held = (a) => !!inp.now[a];
+export function rumble(strong, weak, ms) { const g = inp.pad; if (!g || inp.dev !== "pad" || !g.vibrationActuator) return; try { const p = g.vibrationActuator.playEffect("dual-rumble", { duration: ms, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1) }); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+
+/* ===========================================================
+   ZVOK
+   =========================================================== */
+let A = null, master, dry, wet, nbuf, engineN = null;
+export function audio() {
+  if (A) { if (A.state === "suspended") A.resume().catch(() => {}); return A; }
+  try { A = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+  master = A.createGain(); const cmp = A.createDynamicsCompressor(); cmp.threshold.value = -16; cmp.ratio.value = 5; master.connect(cmp).connect(A.destination);
+  dry = A.createGain(); dry.connect(master); wet = A.createGain(); wet.gain.value = 0.35;
+  const cv = A.createConvolver(), ir = A.createBuffer(2, A.sampleRate * 1.6, A.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
+  cv.buffer = ir; wet.connect(cv).connect(master);
+  nbuf = A.createBuffer(1, A.sampleRate * 2, A.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  setVol(); return A;
+}
+export function setVol() { if (master) master.gain.value = save.vol / 10; }
+["pointerdown", "keydown"].forEach((e) => window.addEventListener(e, () => audio()));
+/* položaj v prostoru -> glasnost in leva/desna stran */
+function out(pos, vol, echo) {
+  const g = A.createGain(); let v = vol, pan = 0;
+  if (pos) { const d = camera.position.distanceTo(pos); v *= 1 / (1 + d * 0.045 + d * d * 0.0006); if (v < 0.003) return null; _p.copy(pos).sub(camera.position).applyQuaternion(_q.copy(camera.quaternion).invert()); pan = clamp(_p.x / (Math.abs(_p.z) + Math.abs(_p.x) + 3), -0.85, 0.85); }
+  g.gain.value = v; let n = g; if (A.createStereoPanner && pan) { const p = A.createStereoPanner(); p.pan.value = pan; g.connect(p); n = p; }
+  n.connect(dry); if (echo) n.connect(wet); return g;
+}
+function tone(o, f, dur, type, vol, to, at = 0) { const t = A.currentTime + at, s = A.createOscillator(), g = A.createGain(); s.type = type; s.frequency.setValueAtTime(f, t); if (to) s.frequency.exponentialRampToValueAtTime(to, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(g).connect(o); s.start(t); s.stop(t + dur + 0.02); }
+function nz(o, dur, vol, f0, f1, type = "lowpass", q = 0.8, at = 0) { const t = A.currentTime + at, s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); s.buffer = nbuf; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(f).connect(g).connect(o); s.start(t, Math.random()); s.stop(t + dur + 0.02); }
+const SND = {
+  pistol: (o) => { nz(o, 0.09, 0.4, 1800, 400); tone(o, 420, 0.06, "sine", 0.25, 120); },
+  smg: (o) => { nz(o, 0.1, 0.7, 5000, 700); tone(o, 220, 0.08, "square", 0.16, 60); },
+  rifle: (o) => { nz(o, 0.17, 0.9, 6000, 400); tone(o, 170, 0.13, "sine", 0.7, 45); },
+  shotgun: (o) => { nz(o, 0.38, 1.2, 4500, 180); tone(o, 120, 0.25, "sine", 0.9, 36); tone(o, 900, 0.04, "square", 0.08, 500, 0.42); tone(o, 700, 0.05, "square", 0.08, 900, 0.54); },
+  sniper: (o) => { nz(o, 0.6, 1.2, 8000, 160); tone(o, 150, 0.35, "sine", 1, 30); },
+  rocket: (o) => { nz(o, 0.8, 0.9, 900, 2600, "bandpass"); tone(o, 90, 0.3, "sine", 0.8, 40); },
+  laser: (o) => { tone(o, 1700, 0.16, "sawtooth", 0.28, 260); tone(o, 850, 0.2, "sine", 0.35, 130); },
+  arc: (o) => { for (let i = 0; i < 4; i++) nz(o, 0.05, 0.8, 5000, 2000, "bandpass", 3, i * 0.035); tone(o, 110, 0.25, "sawtooth", 0.35, 60); },
+  bolt: (o) => { tone(o, 900, 0.13, "square", 0.22, 180); nz(o, 0.08, 0.3, 3000, 600); },
+  cannon: (o) => { nz(o, 0.6, 1.2, 1600, 90); tone(o, 90, 0.5, "sine", 1, 28); },
+  boom: (o) => { nz(o, 1.3, 1.6, 1500, 60); tone(o, 95, 0.8, "sine", 1.2, 24); nz(o, 0.12, 0.8, 7000, 1500); },
+  clang: (o) => { tone(o, rnd(1500, 2300), 0.07, "triangle", 0.25, 900); nz(o, 0.04, 0.3, 6000, 3000); },
+  thud: (o) => { nz(o, 0.07, 0.3, 900, 300); },
+  hitm: (o) => { tone(o, 1500, 0.04, "square", 0.12, 1100); }, kill: (o) => { tone(o, 900, 0.07, "square", 0.14, 1500); tone(o, 1500, 0.1, "square", 0.12, 1900, 0.07); },
+  hurt: (o) => { nz(o, 0.16, 0.7, 700, 150); tone(o, 130, 0.16, "sawtooth", 0.3, 70); },
+  step: (o) => { nz(o, 0.06, 0.18, 700, 250); }, jump: (o) => nz(o, 0.12, 0.2, 500, 1100), land: (o) => { nz(o, 0.12, 0.45, 500, 120); },
+  rel1: (o) => { tone(o, 700, 0.04, "square", 0.12, 400); nz(o, 0.05, 0.25, 3000, 1500); }, rel2: (o) => { tone(o, 500, 0.05, "square", 0.14, 900); nz(o, 0.06, 0.35, 4000, 2000); },
+  dry: (o) => tone(o, 1200, 0.03, "square", 0.1, 800), swap: (o) => nz(o, 0.12, 0.25, 1500, 3500, "bandpass", 2),
+  swing: (o) => nz(o, 0.18, 0.5, 600, 2400, "bandpass", 1.5), throw: (o) => nz(o, 0.2, 0.35, 700, 1800, "bandpass", 1.5), tick: (o) => tone(o, 1100, 0.03, "sine", 0.15),
+  gain: (o) => [660, 880, 1320].forEach((f, i) => tone(o, f, 0.16, "triangle", 0.25, 0, i * 0.07)), ammo: (o) => { tone(o, 500, 0.05, "square", 0.12, 800); tone(o, 800, 0.06, "square", 0.12, 1000, 0.07); },
+  weapon: (o) => [392, 523, 659, 784, 1047].forEach((f, i) => tone(o, f, 0.3, "triangle", 0.28, 0, i * 0.08)), medal: (o) => [1047, 1319, 1568, 2093].forEach((f, i) => tone(o, f, 0.3, "sine", 0.25, 0, i * 0.07)),
+  obj: (o) => [523, 784, 1047].forEach((f, i) => tone(o, f, 0.35, "triangle", 0.25, 0, i * 0.12)), win: (o) => [523, 523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => { tone(o, f, 0.4, "sawtooth", 0.12, 0, i * 0.14); tone(o, f / 2, 0.4, "triangle", 0.25, 0, i * 0.14); }),
+  lose: (o) => [330, 294, 247, 165].forEach((f, i) => tone(o, f, 0.4, "sawtooth", 0.14, 0, i * 0.2)),
+  spot: (o) => { tone(o, 880, 0.12, "square", 0.2); tone(o, 1175, 0.25, "square", 0.2, 0, 0.12); }, huh: (o) => tone(o, 440, 0.18, "square", 0.08, 660),
+  shutter: (o) => { nz(o, 0.04, 0.6, 5000, 3000); nz(o, 0.05, 0.5, 3000, 1500, "lowpass", 1, 0.09); }, lock: (o) => tone(o, 1400, 0.05, "square", 0.12), locked: (o) => { tone(o, 1900, 0.08, "square", 0.14); tone(o, 1900, 0.08, "square", 0.14, 0, 0.11); },
+  warn: (o) => { tone(o, 700, 0.14, "square", 0.18); tone(o, 520, 0.14, "square", 0.18, 0, 0.16); }, siren: (o) => { tone(o, 420, 0.7, "sawtooth", 0.18, 880); tone(o, 880, 0.7, "sawtooth", 0.18, 420, 0.7); },
+  ui: (o) => tone(o, 620, 0.04, "square", 0.07, 780), ok: (o) => { tone(o, 620, 0.06, "square", 0.1); tone(o, 930, 0.1, "square", 0.1, 0, 0.06); }, roar: (o) => { tone(o, 85, 1.2, "sawtooth", 0.7, 32); nz(o, 1.1, 0.8, 500, 90); }, stomp: (o) => { nz(o, 0.35, 1.1, 500, 50); tone(o, 60, 0.35, "sine", 1, 26); },
+  radio: (o) => { nz(o, 0.09, 0.25, 2500, 2500, "bandpass", 2); tone(o, 1300, 0.05, "square", 0.06, 0, 0.09); },
+};
+const ECHO = { rifle: 1, shotgun: 1, sniper: 1, cannon: 1, boom: 1, siren: 1, roar: 1, rocket: 1, laser: 1, arc: 1 }, lastPlay = {};
+export function sfx(name, pos, vol = 1) { if (!A || A.state !== "running") return; const t = A.currentTime; if (pos && t - (lastPlay[name] || 0) < 0.03) return; lastPlay[name] = t; const o = out(pos, vol, ECHO[name]); if (o) SND[name](o); }
+/* reaktivni motor */
+export function engineSound(on, throttle = 0) {
+  if (!A) return;
+  if (on && !engineN) { const s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(), o = A.createOscillator(), og = A.createGain(); s.buffer = nbuf; s.loop = true; f.type = "bandpass"; f.Q.value = 0.7; o.type = "sawtooth"; og.gain.value = 0.02; g.gain.value = 0; s.connect(f).connect(g); o.connect(og).connect(g); g.connect(dry); s.start(); o.start(); engineN = { s, f, g, o }; }
+  if (!engineN) return;
+  if (!on) { engineN.s.stop(); engineN.o.stop(); engineN.g.disconnect(); engineN = null; return; }
+  const t = A.currentTime; engineN.g.gain.setTargetAtTime(0.22 + throttle * 0.2, t, 0.1); engineN.f.frequency.setTargetAtTime(350 + throttle * 1000, t, 0.15); engineN.o.frequency.setTargetAtTime(70 + throttle * 80, t, 0.15);
+}
+/* glasba: mirna / napeta / bojna, preklaplja se po dogajanju */
+export const music = { mood: 0, t: 0, i: 0 };
+const mt = (m) => 440 * Math.pow(2, (m - 69) / 12), ROOT = [38, 38, 34, 36], ARP = [0, 7, 12, 15, 12, 7, 14, 7];
+export function stepMusic() {
+  if (!A || A.state !== "running" || !save.music) return;
+  if (music.t < A.currentTime - 0.5) music.t = A.currentTime + 0.05;
+  while (music.t < A.currentTime + 0.12) {
+    const i = music.i++, b = i % 16, r = ROOT[(i >> 4) % 4], at = music.t - A.currentTime, m = music.mood, o = dry;
+    if (b === 0) for (const k of [0, 7, 15]) tone(o, mt(r + 12 + k), m ? 2.2 : 3.6, "triangle", 0.035, 0, at);
+    if (m >= 1 && b % 2 === 0) tone(o, mt(r + (b % 8 === 6 ? 3 : 0)), 0.16, "sawtooth", 0.06, 0, at);
+    if (m === 0 && b % 4 === 2) tone(o, mt(r + 24 + ARP[(i >> 2) % 8]), 0.7, "sine", 0.03, 0, at);
+    if (m >= 2) { if (b % 4 === 0) tone(o, 120, 0.16, "sine", 0.28, 38, at); if (b % 8 === 4) nz(o, 0.12, 0.13, 3500, 900, "lowpass", 1, at); if (b % 2) nz(o, 0.03, 0.035, 9000, 7000, "highpass", 1, at); tone(o, mt(r + 24 + ARP[b % 8]), 0.11, "square", 0.018, 0, at); }
+    else if (m === 1 && b % 8 === 0) tone(o, 80, 0.2, "sine", 0.2, 36, at);
+    music.t += m >= 2 ? 0.115 : m ? 0.15 : 0.2;
+  }
+}
