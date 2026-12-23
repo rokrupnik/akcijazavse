@@ -21,8 +21,9 @@ export const LITE = TOUCH;
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /* ---------- nastavitve + napredek (assist: 0 brez, 1 običajna, 2 močna) ---------- */
-const KEY = "azv-sokol";
-export const save = Object.assign({ diff: 1, sens: 5, inv: false, vol: 7, music: true, assist: 2, owned: ["pistol"], done: {}, best: 0, best2: 0, split: "lr", skin: [0, 1], p2: { sens: 5, inv: false, assist: 2 } }, (() => {
+/* isti pogon poganja več iger: stran lahko pred uvozom nastavi window.azvGame = { key, save } */
+const GAME = window.azvGame || {}, KEY = GAME.key || "azv-sokol";
+export const save = Object.assign({ diff: 1, sens: 5, inv: false, vol: 7, music: true, assist: 2, owned: ["pistol"], done: {}, best: 0, best2: 0, split: "lr", skin: [0, 1], p2: { sens: 5, inv: false, assist: 2 } }, GAME.save, (() => {
   try { const s = JSON.parse(localStorage.getItem(KEY)) || {}; if (s.assist === true) s.assist = 2; else if (s.assist === false) s.assist = 0; return s; } catch (e) { return {}; }
 })());
 export function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
@@ -454,6 +455,8 @@ const SND = {
   ui: (o) => tone(o, 620, 0.04, "square", 0.07, 780), ok: (o) => { tone(o, 620, 0.06, "square", 0.1); tone(o, 930, 0.1, "square", 0.1, 0, 0.06); }, roar: (o) => { tone(o, 85, 1.2, "sawtooth", 0.7, 32); nz(o, 1.1, 0.8, 500, 90); }, stomp: (o) => { nz(o, 0.35, 1.1, 500, 50); tone(o, 60, 0.35, "sine", 1, 26); },
   radio: (o) => { nz(o, 0.09, 0.25, 2500, 2500, "bandpass", 2); tone(o, 1300, 0.05, "square", 0.06, 0, 0.09); },
 };
+/* druge igre dodajo svoje zvoke: SND.ime = (o) => { tone(o, …); nz(o, …); } ; tone/nz v glasbi: o = musicOut() */
+export { SND, ECHO, tone, nz }; export const musicOut = () => dry;
 const ECHO = { rifle: 1, shotgun: 1, sniper: 1, cannon: 1, boom: 1, siren: 1, roar: 1, rocket: 1, laser: 1, arc: 1 }, lastPlay = {};
 export function sfx(name, pos, vol = 1) { if (!A || A.state !== "running") return; const t = A.currentTime; if (pos && t - (lastPlay[name] || 0) < 0.03) return; lastPlay[name] = t; const o = out(pos, vol, ECHO[name]); if (o) SND[name](o); }
 /* reaktivni motor */
@@ -465,12 +468,13 @@ export function engineSound(on, throttle = 0) {
   const t = A.currentTime; engineN.g.gain.setTargetAtTime(0.22 + throttle * 0.2, t, 0.1); engineN.f.frequency.setTargetAtTime(350 + throttle * 1000, t, 0.15); engineN.o.frequency.setTargetAtTime(70 + throttle * 80, t, 0.15);
 }
 /* glasba: mirna / napeta / bojna, preklaplja se po dogajanju */
-export const music = { mood: 0, t: 0, i: 0 };
+export const music = { mood: 0, t: 0, i: 0, play: null };   // play(i, zamik, mood) → dolžina koraka: lastna glasba igre
 const mt = (m) => 440 * Math.pow(2, (m - 69) / 12), ROOT = [38, 38, 34, 36], ARP = [0, 7, 12, 15, 12, 7, 14, 7];
 export function stepMusic() {
   if (!A || A.state !== "running" || !save.music) return;
   if (music.t < A.currentTime - 0.5) music.t = A.currentTime + 0.05;
   while (music.t < A.currentTime + 0.12) {
+    if (music.play) { music.t += music.play(music.i++, music.t - A.currentTime, music.mood); continue; }
     const i = music.i++, b = i % 16, r = ROOT[(i >> 4) % 4], at = music.t - A.currentTime, m = music.mood, o = dry;
     if (b === 0) for (const k of [0, 7, 15]) tone(o, mt(r + 12 + k), m ? 2.2 : 3.6, "triangle", 0.035, 0, at);
     if (m >= 1 && b % 2 === 0) tone(o, mt(r + (b % 8 === 6 ? 3 : 0)), 0.16, "sawtooth", 0.06, 0, at);

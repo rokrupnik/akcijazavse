@@ -173,6 +173,17 @@ const SITE = {
       game: "games/mojster-palice.html",
     },
     {
+      id: "lacni-levcek",
+      author: "jakob",
+      cover: "assets/lacni-levcek/cover.webp",
+      title: { sl: "Lačni levček", en: "The Hungry Lion Cub" },
+      blurb: {
+        sl: "3D pustolovščina v afriški savani! Levček že pet dni ni jedel. Skrij se v visoko travo, priplazi se do gazele in skoči. Meso pojej ali ga odnesi lačni družini, preženi hijene, tekmuj s tigrom Rajo, prečkaj reko krokodilov in postani kralj savane. Igraš lahko kot levček, levinja, tiger ali beli tiger, sam ali v dvoje, s tipkovnico ali Xbox kontrolerjem. Igra je za računalnik.",
+        en: "A 3D adventure in the African savanna! The lion cub has not eaten for five days. Hide in the tall grass, sneak up on a gazelle and pounce. Eat the meat or carry it home to your hungry family, chase off hyenas, race Raja the tiger, cross the river of crocodiles and become king of the savanna. Play as a lion cub, lioness, tiger or white tiger, alone or with a friend, with a keyboard or an Xbox controller. For computers.",
+      },
+      game: "games/lacni-levcek.html",
+    },
+    {
       id: "jekleni-sokol",
       author: "simon",
       cover: "assets/jekleni-sokol/cover.webp",
