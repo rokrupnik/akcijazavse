@@ -243,7 +243,8 @@ function deliver(p) { const it = p.carry, d = G.map.den, n = G.stock++; dropMeat
 G.stock0 = () => { for (const it of G.items.slice()) if (it.pile && !it.locked) killMeat(it); G.stock = 0; };
 
 function stepP(p, dt) {
-  const I = p.v.inp, W = G.W, L = G.L; stepAct(p, dt); if (p.act === "down") p.at = Math.min(p.at, 0.99); p.inv -= dt; p.pc -= dt; p.roarT -= dt; p.t = (p.t || 0) + dt;
+  const I = p.v.inp, W = G.W, L = G.L; if (!(p.dead > 0)) stepAct(p, dt); p.inv -= dt;   /* omedleli obleži: stepAct bi padec po koncu začel znova */
+  p.pc -= dt; p.roarT -= dt; p.t = (p.t || 0) + dt;
   /* pogled */
   p.lookT = Math.abs(I.lx) + Math.abs(I.ly) > 1e-4 ? 0 : p.lookT + dt; p.cy -= I.lx; p.cp = clamp(p.cp - I.ly, -1.15, 0.6);
   if (p.dead > 0) { p.act = "down"; p.at = Math.min(1, p.at + dt / 0.6); p.vx = p.vz = 0; fall(p, dt); return; }

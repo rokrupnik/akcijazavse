@@ -32,8 +32,12 @@ export function store() { try { localStorage.setItem(KEY, JSON.stringify(save));
    IZRIS
    =========================================================== */
 /* dopolnitve skupnih senčilnikov: daljne sence (druga senčna mapa) in meglica, ki žari proti soncu */
+const BAD = "bool azvBad(highp vec3 v){ return any(equal(floatBitsToUint(v) & uvec3(0x7f800000u), uvec3(0x7f800000u))); }";
 {
   const K = THREE.ShaderChunk, sub = (k, a, b) => { if (!K[k].includes(a)) console.warn("sokol: senčilnik", k); K[k] = K[k].replace(a, b); };
+  /* neveljavna pika (NaN, neskončno): preverimo bite, ker primerjave prevajalniki na Windowsih radi izpustijo */
+  K.common += `\n${BAD}\n`;
+  K.dithering_fragment += "\n if(azvBad(gl_FragColor.rgb)) gl_FragColor.rgb = vec3(.2); gl_FragColor.rgb = clamp(gl_FragColor.rgb, 0., 3e4);\n";
   const call = "getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] )", S = (i) => `getShadow( directionalShadowMap[${i}], directionalLightShadows[${i}].shadowMapSize, directionalLightShadows[${i}].shadowBias, directionalLightShadows[${i}].shadowRadius, vDirectionalShadowCoord[${i}] )`;
   K.shadowmap_pars_fragment += `\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1\n float azvSun(){ vec2 e = abs(vDirectionalShadowCoord[0].xy-.5); float k = smoothstep(.41,.485,max(e.x,e.y)); return mix(k < 1. ? ${S(0)} : 1., k > 0. ? ${S(1)} : 1., k); }\n#endif\n`;
   K.lights_fragment_begin = "float azvSh = 1.0;\n" + K.lights_fragment_begin;
@@ -77,13 +81,15 @@ export const viewPx = () => renderer.domElement.height * paneRect(0)[3];
 
 const FSV = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
 const fsMat = (u, f) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: FSV, fragmentShader: f, depthTest: false, depthWrite: false });
+/* varno branje slike: ena sama neveljavna pika bi se v sijaju razlezla v črn kvadrat */
+const SAFE = BAD + "\nvec3 rd(sampler2D s, vec2 u){ vec3 c = textureLod(s,u,0.).rgb; return azvBad(c) ? vec3(0.) : clamp(c, 0., 3e4); }\n";
 const post = {
   on: !LITE, q: Math.min(window.devicePixelRatio || 1, LITE ? 1.25 : 1.5),
-  bright: fsMat({ t: { value: null }, px: { value: new THREE.Vector2() } }, `varying vec2 vUv; uniform sampler2D t; uniform vec2 px;
-    void main(){ vec3 c = vec3(0.0); for(int i=0;i<4;i++){ vec2 o = vec2(i==0||i==2?-1.:1., i<2?-1.:1.); c += min(texture2D(t, vUv+o*px).rgb, vec3(12.0)); } c *= .25;
+  bright: fsMat({ t: { value: null }, px: { value: new THREE.Vector2() } }, SAFE + `varying vec2 vUv; uniform sampler2D t; uniform vec2 px;
+    void main(){ vec3 c = vec3(0.0); for(int i=0;i<4;i++){ vec2 o = vec2(i==0||i==2?-1.:1., i<2?-1.:1.); c += min(rd(t, vUv+o*px), vec3(12.0)); } c *= .25;
     float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(1.0, 2.2, l), 1.0); }`),
-  blur: fsMat({ t: { value: null }, d: { value: new THREE.Vector2() } }, `varying vec2 vUv; uniform sampler2D t; uniform vec2 d;
-    void main(){ vec3 c = texture2D(t,vUv).rgb*.227; c += (texture2D(t,vUv+d*1.385).rgb+texture2D(t,vUv-d*1.385).rgb)*.316; c += (texture2D(t,vUv+d*3.231).rgb+texture2D(t,vUv-d*3.231).rgb)*.0703; gl_FragColor = vec4(c,1.0); }`),
+  blur: fsMat({ t: { value: null }, d: { value: new THREE.Vector2() } }, SAFE + `varying vec2 vUv; uniform sampler2D t; uniform vec2 d;
+    void main(){ vec3 c = rd(t,vUv)*.227; c += (rd(t,vUv+d*1.385)+rd(t,vUv-d*1.385))*.316; c += (rd(t,vUv+d*3.231)+rd(t,vUv-d*3.231))*.0703; gl_FragColor = vec4(c,1.0); }`),
   /* senčenje v kotih in stikih (SSAO) iz globine; orožje v roki (d < 0.05) in nebo izpustimo */
   /* textureLod: Direct3D (Windows) v zankah ne mara samodejne izbire nivoja teksture */
   ao: fsMat({ d: { value: null }, px: { value: new THREE.Vector2() }, tn: { value: new THREE.Vector2() }, nf: { value: new THREE.Vector2() } }, `varying vec2 vUv; uniform sampler2D d; uniform vec2 px, tn, nf;
@@ -93,7 +99,7 @@ const post = {
     void main(){ vec2 c = sn(vUv+px*.25); float k = textureLod(d,c,0.).r; if(k < .05 || k > .99999){ gl_FragColor = vec4(1.); return; }
       vec3 p = at(c); float z = -p.z; if(z > 130.){ gl_FragColor = vec4(1.); return; }
       vec3 l = p-at(c-vec2(px.x,0.)), r = at(c+vec2(px.x,0.))-p, b = p-at(c-vec2(0.,px.y)), t = at(c+vec2(0.,px.y))-p;
-      vec3 n = normalize(cross(abs(l.z)<abs(r.z)?l:r, abs(b.z)<abs(t.z)?b:t));
+      vec3 n = cross(abs(l.z)<abs(r.z)?l:r, abs(b.z)<abs(t.z)?b:t); float nl = length(n); if(!(nl > 1e-12)){ gl_FragColor = vec4(1.); return; } n /= nl;
       float a0 = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))))*6.2832, R = 1.1, s = 0.; vec2 sr = min(vec2(R/z)*.5/tn, vec2(.16));
       for(int i=0;i<16;i++){ float f = (float(i)+.5)/16., a = a0+float(i)*2.39996; vec2 u = sn(c+vec2(cos(a),sin(a))*sr*f); float ku = textureLod(d,u,0.).r; if(ku < .05) continue; vec3 v = at(u)-p; float vv = dot(v,v); s += max(0., dot(n,v)-.012*z*.25-.015)/(vv+.06)*max(0., 1.-vv/(R*R)); }
       float ao = max(1.-s*.3, .3); gl_FragColor = vec4(mix(ao, 1., smoothstep(60.,130.,z)),0.,0.,1.); }`),
@@ -104,11 +110,11 @@ const post = {
   ray: fsMat({ d: { value: null }, s: { value: new THREE.Vector3() }, asp: { value: 1.7 } }, `varying vec2 vUv; uniform sampler2D d; uniform vec3 s; uniform float asp;
     void main(){ vec2 u = vUv, st = (s.xy-vUv)/36.; float j = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))), v = 0., w = 1.; u += st*j;
       for(int i=0;i<36;i++){ vec2 q = (u-s.xy)*vec2(asp,1.); v += step(.99999, textureLod(d,clamp(u,0.,1.),0.).r)*exp(-dot(q,q)*7.)*w; w *= .972; u += st; } gl_FragColor = vec4(vec3(v/24.*s.z),1.); }`),
-  comp: fsMat({ t: { value: null }, b1: { value: null }, b2: { value: null }, ao: { value: null }, ry: { value: null }, rc: { value: new THREE.Color() }, sp: { value: new THREE.Vector4() }, dp: { value: null }, px: { value: new THREE.Vector2() }, tm: { value: 0 }, vig: { value: 0.75 } }, `varying vec2 vUv; uniform sampler2D t, b1, b2, ao, ry, dp; uniform float vig, tm; uniform vec3 rc; uniform vec2 px; uniform vec4 sp;
+  comp: fsMat({ t: { value: null }, b1: { value: null }, b2: { value: null }, ao: { value: null }, ry: { value: null }, rc: { value: new THREE.Color() }, sp: { value: new THREE.Vector4() }, dp: { value: null }, px: { value: new THREE.Vector2() }, tm: { value: 0 }, vig: { value: 0.75 } }, SAFE + `varying vec2 vUv; uniform sampler2D t, b1, b2, ao, ry, dp; uniform float vig, tm; uniform vec3 rc; uniform vec2 px; uniform vec4 sp;
     float blob(vec2 p, float r, float s){ return smoothstep(r, r*s, length(p*vec2(sp.w,1.))); }
-    void main(){ vec3 c = texture2D(t,vUv).rgb; vec3 m = (texture2D(t,vUv+vec2(px.x,0.)).rgb+texture2D(t,vUv-vec2(px.x,0.)).rgb+texture2D(t,vUv+vec2(0.,px.y)).rgb+texture2D(t,vUv-vec2(0.,px.y)).rgb)*.25; c = max(c+clamp(c-m,-.12,.12)*.45, 0.);
+    void main(){ vec3 c = rd(t,vUv), m = (rd(t,vUv+vec2(px.x,0.))+rd(t,vUv-vec2(px.x,0.))+rd(t,vUv+vec2(0.,px.y))+rd(t,vUv-vec2(0.,px.y)))*.25; if(azvBad(textureLod(t,vUv,0.).rgb)) c = m; c = max(c+clamp(c-m,-.12,.12)*.45, 0.);
     float a = texture2D(ao,vUv).r, lm = dot(c, vec3(.3,.59,.11)); c *= mix(vec3(a*.96,a*.98,a), vec3(1.), smoothstep(.5,2.4,lm)*.55);
-    c += texture2D(b1,vUv).rgb*.4 + texture2D(b2,vUv).rgb*.5 + rc*texture2D(ry,vUv).r; vec2 q = vUv-.5;
+    c += rd(b1,vUv)*.4 + rd(b2,vUv)*.5 + rc*texture2D(ry,vUv).r; vec2 q = vUv-.5;
     if(sp.z > .3 && sp.x > -.05 && sp.x < 1.05 && sp.y > -.05 && sp.y < 1.05){ float v = 0.; for(int i=0;i<8;i++){ float a = float(i)*.785; v += step(.99999, textureLod(dp, clamp(sp.xy+vec2(cos(a)/sp.w,sin(a))*.012,0.,1.), 0.).r); } v *= .125*smoothstep(.3,1.,sp.z);
       if(v > 0.){ vec2 k = .5-sp.xy; vec3 f = vec3(.30,.20,.09)*blob(vUv-sp.xy-k*.55,.035,.6)+vec3(.07,.16,.12)*blob(vUv-sp.xy-k*1.35,.07,.75)+vec3(.10,.09,.20)*blob(vUv-sp.xy-k*1.75,.12,.88)+vec3(.20,.10,.05)*blob(vUv-sp.xy-k*2.15,.05,.5); c += (f*.55 + vec3(.5,.42,.3)*exp(-length((vUv-sp.xy)*vec2(sp.w*.35,6.))*7.)*.5)*v*rc*1.6; } }
     c *= 1.0 - dot(q,q)*vig;
@@ -484,3 +490,5 @@ export function stepMusic() {
     music.t += m >= 2 ? 0.115 : m ? 0.15 : 0.2;
   }
 }
+/* za preizkuse: vmesne slike izrisa */
+export const targets = () => rt;
