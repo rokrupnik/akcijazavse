@@ -13,7 +13,7 @@ function next() { now = q.shift() || null; if (!now) return; const t = now, end 
   au.onended = end; au.onerror = () => { if (now === t) speak(t.t, end); }; au.volume = vol(); au.src = DIR + fileOf(LANG, t.t); const p = au.play(); if (p) p.catch((e) => { if (now === t && e.name === "NotAllowedError") end(); }); clearTimeout(tm); tm = setTimeout(end, 4000 + t.t.length * 130); }
 function speak(t, end) { if (!window.speechSynthesis) return end(); const v = speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith(LANG)); if (!v) return end(); const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = 0.95; u.volume = vol(); u.onend = u.onerror = end; speechSynthesis.speak(u); }
 /* say(besedila, prednost): posamezen par [sl, en] ali seznam parov; prednost 2 prekine vse, 1 se doda v vrsto, 0 se izpusti, če kdo že govori */
-export function say(p, pr = 1) { if (!vol() || !p) return; const l = (Array.isArray(p[0]) ? p : [p]).filter(Boolean).map((x) => ({ t: x[L] })); if (pr === 0 && (now || q.length)) return; if (pr === 2) hush(); if (q.length > 5) q = q.slice(-3); q.push(...l); if (!now) next(); }
+export function say(p, pr = 1) { if (!vol() || !p) return; const l = (Array.isArray(p[0]) ? p : [p]).filter(Boolean).map((x) => ({ t: x[L] })); if (pr === 0 && (now || q.length)) return; if (pr === 2) hush(); if (q.length > 8) q = q.slice(-5); q.push(...l); if (!now) next(); }
 export function hush() { q = []; now = null; clearTimeout(tm); au.pause(); if (window.speechSynthesis) speechSynthesis.cancel(); }
 export const talking = () => !!now || q.length > 0;
 export function stepVoice() { if (!now && q.length && performance.now() > gap) next(); }
