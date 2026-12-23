@@ -610,3 +610,4 @@ export function buildMap(name) {
   return { W, spawn, spawn2, den, water, herds: sp.herds.map(([x, z, r]) => ({ x, z, r })), camps: sp.camps.map(([x, z]) => ({ x, z })), medals, crocs, far, rock: K ? (() => { const f = fwd(K.yaw), x = K.x - f[0] * 27, z = K.z - f[1] * 27; return { x, y: W.top(x, z), z }; })() : null, ramp: K ? (() => { const c = Math.cos(K.yaw), s = Math.sin(K.yaw), x = K.x + 33 * c + 19 * s, z = K.z - 33 * s + 19 * c; return { x, y: W.H(x, z), z, tx: K.x + 9 * c + 29 * s, tz: K.z - 9 * s + 29 * c }; })() : null, yard: K ? { x: K.x, z: K.z, r: K.r } : null, decor: sp.decor.map(([k, x, z, n]) => ({ k, x, z, n })) };
 }
 export const MAP_NAMES = Object.keys(MAPS);
+export { Savanna, KIND, kindGeo, limb, card, pad, icoS, n3, mulb, segDist, fwd, cloudMat, acaM, barkM, petM, rockM, landM, mountM, grassMat, WPOS, VCOL, BUMP };

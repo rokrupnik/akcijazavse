@@ -704,3 +704,5 @@ function face(u, A, P, dt) {
   A.bl -= dt; if (A.bl < 0) { A.bl = rnd(1.8, 5.5); A.bk = 0.17; } A.bk = max(0, A.bk - dt); const cl = clamp(max(P.lid, A.bk > 0 ? 1.2 * sin((0.17 - A.bk) / 0.17 * PI) : 0), 0, 1), an = lerp(T.info.lo ?? 1.2, T.info.lc ?? -0.85, cl);
   if (T.eyes) for (const n of ["R", "L"]) { const e = T.eyes[n]; B["lid" + n].quaternion.setFromAxisAngle(_ax.set(-e[1], 0, e[0]).normalize(), an); }
 }
+/* kiparsko orodje za druge igre (glej dnevnik/kit.js) */
+export { Skin, V3, C, mix, n3, rng, furMat, eye, lid, eyes, frame, isLeg, set, template, make, rigOf, catSkin, COAT, TEX, detail, face, ACTS, KEYS, POSE, add as poseAdd, foot as poseFoot, pulse, LOW };

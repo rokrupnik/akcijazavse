@@ -173,6 +173,17 @@ const SITE = {
       game: "games/mojster-palice.html",
     },
     {
+      id: "dnevnik-zivali",
+      author: "andrej",
+      cover: "assets/dnevnik-zivali/cover.webp",
+      title: { sl: "Andrejev dnevnik živali", en: "Andrej's Animal Diary" },
+      blurb: {
+        sl: "Miroljubna 3D raziskovalna igra! Hodi po svetu, išči živali, opazuj, kaj počnejo in kakšne so, ter jih zapiši v svoj zvezek. Slikaj jih s fotoaparatom, sledi stopinjam, pomagaj mladičkom do mame, postavi tabor in poišči redke živali. Čaka te 54 živali v slovenskem gozdu, gorah, morju, savani, džungli in na Antarktiki. Vse besedilo prebere pripovedovalec. Igraš sam ali v dvoje, s tipkovnico ali Xbox kontrolerjem. Igra je za računalnik.",
+        en: "A peaceful 3D exploration game! Walk around the world, find animals, watch what they do and what they are like, and write them in your notebook. Take photos, follow tracks, help lost babies find their mums, set up a camp and look for rare animals. There are 54 animals in the Slovenian forest, the mountains, the sea, the savanna, the jungle and Antarctica. A narrator reads everything aloud. Play alone or with a friend, with a keyboard or an Xbox controller. For computers.",
+      },
+      game: "games/dnevnik-zivali.html",
+    },
+    {
       id: "lacni-levcek",
       author: "jakob",
       cover: "assets/lacni-levcek/cover.webp",
