@@ -22,7 +22,7 @@ export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /* ---------- nastavitve + napredek (assist: 0 brez, 1 običajna, 2 močna) ---------- */
 const KEY = "azv-sokol";
-export const save = Object.assign({ diff: 1, sens: 5, inv: false, vol: 7, music: true, assist: 2, owned: ["pistol"], done: {}, best: 0, best2: 0, split: "lr", p2: { sens: 5, inv: false, assist: 2 } }, (() => {
+export const save = Object.assign({ diff: 1, sens: 5, inv: false, vol: 7, music: true, assist: 2, owned: ["pistol"], done: {}, best: 0, best2: 0, split: "lr", skin: [0, 1], p2: { sens: 5, inv: false, assist: 2 } }, (() => {
   try { const s = JSON.parse(localStorage.getItem(KEY)) || {}; if (s.assist === true) s.assist = 2; else if (s.assist === false) s.assist = 0; return s; } catch (e) { return {}; }
 })());
 export function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
@@ -207,8 +207,7 @@ const T = {
     x.strokeStyle = "rgba(90,50,20,.18)"; for (let i = 0; i < 26; i++) { x.beginPath(); const a = rnd(0, s), b = rnd(0, s); x.moveTo(a, b); x.lineTo(a + rnd(-3, 3), b + rnd(10, 60)); x.stroke(); } }),
   corr: tex(256, (x, s) => { for (let i = 0; i < s; i++) { const k = 0.5 + 0.5 * Math.sin(i / s * TAU * 8); const g = 150 + k * 90 | 0; x.fillStyle = `rgb(${g},${g},${g})`; x.fillRect(i, 0, 1, s); } x.globalAlpha = 0.16; for (let i = 0; i < 40; i++) { x.fillStyle = "#4a2a10"; x.fillRect(rnd(0, s), rnd(0, s), rnd(2, 8), rnd(8, 70)); } x.globalAlpha = 1; }),
   wood: tex(256, (x, s) => { for (let i = 0; i < 4; i++) { const g = rnd(175, 215) | 0; x.fillStyle = `rgb(${g},${g * 0.86 | 0},${g * 0.68 | 0})`; x.fillRect(0, i * 64, s, 64); x.strokeStyle = "rgba(60,35,15,.25)"; x.lineWidth = 1.5; for (let k = 0; k < 9; k++) { const y = i * 64 + rnd(4, 60); x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(80, y + rnd(-5, 5), 170, y + rnd(-5, 5), s, y); x.stroke(); } x.fillStyle = "rgba(20,10,0,.75)"; x.fillRect(0, i * 64, s, 3); } }),
-  camo: tex(256, (x, s) => { x.fillStyle = "#6f7a4b"; x.fillRect(0, 0, s, s); for (const c of ["#46532f", "#8b8258", "#2f3824"]) for (let i = 0; i < 9; i++) { x.fillStyle = c; x.beginPath(); const a = rnd(0, s), b = rnd(0, s); for (let k = 0; k < 9; k++) x.lineTo(a + Math.cos(k / 9 * TAU) * rnd(12, 42), b + Math.sin(k / 9 * TAU) * rnd(8, 26)); x.fill(); } }),
-  camo2: tex(256, (x, s) => { x.fillStyle = "#c2a878"; x.fillRect(0, 0, s, s); for (const c of ["#8f6f45", "#dcc79c", "#6b5236"]) for (let i = 0; i < 9; i++) { x.fillStyle = c; x.beginPath(); const a = rnd(0, s), b = rnd(0, s); for (let k = 0; k < 9; k++) x.lineTo(a + Math.cos(k / 9 * TAU) * rnd(12, 42), b + Math.sin(k / 9 * TAU) * rnd(8, 26)); x.fill(); } }),
+  ...Object.fromEntries([["camo", "#6f7a4b", ["#46532f", "#8b8258", "#2f3824"]], ["camo2", "#c2a878", ["#8f6f45", "#dcc79c", "#6b5236"]], ["camo3", "#e4e9ee", ["#b4bfca", "#f8fafc", "#8794a1"]], ["camo4", "#343a44", ["#20252d", "#4a5361", "#2c4038"]]].map(([n, bg, cs]) => [n, tex(256, (x, s) => { x.fillStyle = bg; x.fillRect(0, 0, s, s); for (const c of cs) for (let i = 0; i < 9; i++) { x.fillStyle = c; x.beginPath(); const a = rnd(0, s), b = rnd(0, s); for (let k = 0; k < 9; k++) x.lineTo(a + Math.cos(k / 9 * TAU) * rnd(12, 42), b + Math.sin(k / 9 * TAU) * rnd(8, 26)); x.fill(); } })])),
   bags: tex(256, (x, s) => { x.fillStyle = "#6b5a3a"; x.fillRect(0, 0, s, s); for (let j = 0; j < 4; j++) for (let i = -1; i < 3; i++) { const a = i * 100 + (j % 2) * 50, g = x.createLinearGradient(0, j * 64, 0, j * 64 + 62); g.addColorStop(0, "#cdb88a"); g.addColorStop(0.5, "#b49c6a"); g.addColorStop(1, "#7e6a42"); x.fillStyle = g; x.beginPath(); x.roundRect(a + 2, j * 64 + 2, 95, 60, 24); x.fill(); } }),
   ground: tex(512, (x, s) => { speck(x, s, "#c8c8c8", ["#fff", "#777", "#999", "#e8e8e8", "#5a5a5a"], 9000, 2.3); for (let i = 0; i < 260; i++) { const a = rnd(6, s - 6), b = rnd(6, s - 6), r = rnd(1, 3.2); x.fillStyle = "rgba(50,46,40,.45)"; x.beginPath(); x.ellipse(a + 0.8, b + 1, r * 1.2, r, 0.4, 0, TAU); x.fill(); const v = rnd(170, 250) | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.ellipse(a, b, r * 1.1, r * 0.8, rnd(0, 3), 0, TAU); x.fill(); } }),
   /* kratka trava od blizu */
@@ -234,7 +233,7 @@ const leafy = (t, o) => { t.premultiplyAlpha = true; t.needsUpdate = true; const
 
 export const M = {
   concrete: sm(T.concrete, 3), metal: sm(T.metal, 2.4, { roughness: 0.6, metalness: 0.6, rg: 0.45 }), corr: sm(T.corr, 2.6, { roughness: 0.7, metalness: 0.35, rel: 5, rg: 0.35 }),
-  wood: sm(T.wood, 1.4), camo: sm(T.camo, 3, { rel: 0 }), camo2: sm(T.camo2, 3, { rel: 0 }), bags: sm(T.bags, 1.3, { rel: 5, roughness: 0.95 }),
+  wood: sm(T.wood, 1.4), camo: sm(T.camo, 3, { rel: 0 }), camo2: sm(T.camo2, 3, { rel: 0 }), camo3: sm(T.camo3, 3, { rel: 0 }), camo4: sm(T.camo4, 3, { rel: 0 }), bags: sm(T.bags, 1.3, { rel: 5, roughness: 0.95 }),
   leaf: leafy(T.leaf), frond: leafy(T.frond, { alphaTest: 0.35 }), needle: leafy(T.needle, { alphaTest: 0.35 }),
   vc: sm(T.wear, 0.7, { roughness: 0.78, metalness: 0.35, rel: 0.9, rg: 0.5, envMapIntensity: 0.6 }),
   cloth: sm(T.cloth, 1, { rel: 2.2, roughness: 0.92 }), rock: sm(T.rock, 1, { rel: 4, roughness: 0.96 }), bark: sm(T.bark, 1, { rel: 4, roughness: 0.95 }),
@@ -375,11 +374,11 @@ function readPad(I, gp, dt) {
   I.lx += cv(rx) * 3.6 * dt * s; I.ly += cv(ry) * 2.4 * dt * s; I.sx += rx; I.sy += ry;
   if (gy < -0.6) n.navU = true; if (gy > 0.6) n.navD = true; if (gx < -0.6) n.navL = true; if (gx > 0.6) n.navR = true;
 }
-/* novi pritiski po napravah (za pridružitev igralcev): [{ id: "kb" | številka kontrolerja, a: "ok" | "back" | "menu" }] */
+/* novi pritiski po napravah (za pridružitev igralcev): [{ id: "kb" | številka kontrolerja, a: "ok" | "back" | "menu" | "left" | "right" }] */
 export let presses = []; let padT0 = -1e9, wasMenu = false;
 export function pollInput(dt, menu) {
   const all = pads(), now = performance.now(), was = minp.now; presses = []; padT0 = padT;
-  for (const g of all) { const w = padWas[g.index] || {}, c = padWas[g.index] = { ok: g.buttons[0].pressed, back: g.buttons[1].pressed, menu: g.buttons[9].pressed }; for (const a in c) if (c[a] && !w[a]) presses.push({ id: g.index, a }); }
+  for (const g of all) { const w = padWas[g.index] || {}, c = padWas[g.index] = { ok: g.buttons[0].pressed, back: g.buttons[1].pressed, menu: g.buttons[9].pressed, left: !!(g.buttons[14] && g.buttons[14].pressed) || g.axes[0] < -0.6, right: !!(g.buttons[15] && g.buttons[15].pressed) || g.axes[0] > 0.6 }; for (const a in c) if (c[a] && !w[a]) presses.push({ id: g.index, a }); }
   /* kdor v meniju pritisne A, vodi igro za enega */
   if (menu) for (const p of presses) if (p.a === "ok") { p1pad = p.id; padT = now; }
   /* igra za enega: velja en kontroler; drugega prevzame šele, ko prvi miruje (sicer drugi igralec z gumbom Menu vstopi v igro) */
@@ -387,7 +386,7 @@ export function pollInput(dt, menu) {
   zero(minp); readKb(minp, dt); minp.pad = p1 || null; for (const g of menu ? all : p1 ? [p1] : []) readPad(minp, g, dt);
   /* gumb, ki ga kdo ob odprtju menija že drži, ni nov pritisk */
   if (menu && !wasMenu) minp.was = { ...minp.now }; wasMenu = !!menu;
-  for (const [a, i] of [["ok", ["enter", " "]], ["back", ["escape", "backspace"]]]) if (minp.now[a] && !was[a] && i.some((k) => kd[k])) presses.push({ id: "kb", a });
+  for (const [a, i] of [["ok", ["enter", " "]], ["back", ["escape", "backspace"]], ["left", KEYMAP.left], ["right", KEYMAP.right]]) if (minp.now[a] && !was[a] && i.some((k) => kd[k])) presses.push({ id: "kb", a });
   if (seats) for (const v of views) { const I = v.inp; zero(I); if (I.src === "kb") readKb(I, dt); else { let g = all.find((q) => q.index === I.src); if (!g) { g = all.find((q) => !seats.includes(q.index) && busy(q)); if (g) { I.src = seats[v.i] = g.index; } } I.pad = g || null; if (g) readPad(I, g, dt); } }
   mdx = mdy = tdx = tdy = wheel = 0;
   for (const I of seats ? [minp, views[0].inp, views[1].inp] : [minp]) { const l = Math.hypot(I.mx, I.my); if (l > 1) { I.mx /= l; I.my /= l; } if (I.cfg.inv) I.ly = -I.ly; }

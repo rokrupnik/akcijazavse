@@ -46,7 +46,8 @@ body.azv-fs #stage .edge .rad{right:70px!important} body.azv-fs .edge .touch .am
 #divl{position:absolute;background:#05080a;z-index:5;display:none;pointer-events:none} #stage.play.two #divl{display:block}
 .mk.p{color:var(--mc)} .mk.p .i{font-size:1.05em;background:rgba(6,12,15,.55);border-radius:.4em;padding:.12em .45em} .mk.h{color:#fff} .mk.h .i{font-size:1.25em;background:#d9301c;border-radius:.4em;padding:.15em .5em;animation:pulse 0.8s infinite alternate} @keyframes pulse{to{background:#ff7a3a}}
 .dn{position:absolute;left:0;right:0;top:40%;text-align:center;display:none;font-weight:800;font-size:1.5em} .dn small{display:block;font-size:.62em;font-weight:650;line-height:1.4;color:#ffe08a} .dn .bar{width:11em;margin:.5em auto 0} .dn .bar i{background:var(--pc)} .clk{position:absolute;left:50%;top:70%;transform:translateX(-50%);background:var(--pc);color:#111;text-shadow:none;font-weight:800;padding:.35em .8em;border-radius:.4em;display:none;white-space:nowrap}
-.menu.lob{background:linear-gradient(0deg,rgba(6,12,15,.9),rgba(6,12,15,.1) 45%,rgba(6,12,15,.72));align-items:center;justify-content:space-between;text-align:center;padding:1em 1.6em} .menu.lob h2{font-size:2.3em} .seats{display:grid;grid-template-columns:1fr 1fr;gap:1.4em;width:min(62em,100%);margin-top:auto} .seat{border:.2em dashed rgba(255,255,255,.45);border-radius:.8em;padding:.7em .9em;background:rgba(6,12,15,.72);min-height:7.4em;display:flex;flex-direction:column;justify-content:center;gap:.25em;line-height:1.35} .seat.on{border:.2em solid var(--pc)} .seat b.t{font-size:1.35em;color:var(--pc)} .seat .ok{color:#7be08f;font-weight:800} .seat kbd{animation:none}
+.menu.lob{background:linear-gradient(0deg,rgba(6,12,15,.9),rgba(6,12,15,.1) 45%,rgba(6,12,15,.72));align-items:center;justify-content:space-between;text-align:center;padding:1em 1.6em} .menu.lob h2{font-size:2.3em} .seats{display:grid;grid-template-columns:1fr 1fr;gap:1.4em;width:min(62em,100%);margin-top:auto} .seat{border:.2em dashed rgba(255,255,255,.45);border-radius:.8em;padding:.7em .9em;background:rgba(6,12,15,.72);min-height:7.4em;display:flex;flex-direction:column;justify-content:center;gap:.25em;line-height:1.35} .seat.on{border:.2em solid var(--pc)} .seat b.t{font-size:1.35em;color:var(--pc)} .seat .ok{color:#7be08f;font-weight:800} .seat kbd{animation:none} .seat .sk{display:flex;align-items:center;justify-content:center;gap:.5em;font-size:1.35em;font-weight:800;color:var(--pc)} .seat .sk i{font-style:normal;cursor:pointer;padding:.05em .5em;border-radius:.35em;background:rgba(255,255,255,.16);color:#fff} .seat .sk i:hover{background:rgba(255,255,255,.32)}
+.skins{display:grid;grid-template-columns:repeat(4,1fr);gap:1em;width:min(66em,100%);margin-top:auto} .menu .skins button{text-align:center;color:var(--pc);font-size:1.25em;font-weight:800;padding:.6em .4em;border-color:var(--pc);background:rgba(6,12,15,.72)} .menu .skins button.f{background:var(--pc);color:#101214}
 .who{display:flex;gap:.6em;align-items:center;flex-wrap:wrap} .chip{display:inline-block;border-radius:1em;padding:.15em .75em;font-weight:800;background:var(--pc);color:#101214} .menu button.sel{background:rgba(255,198,46,.22);border-color:#ffc62e} .tm{display:grid;grid-template-columns:auto auto auto;gap:.15em 1.6em;justify-content:center;font-size:1.05em} .tm b{color:var(--pc)}
 @media (max-width:700px){.mis{grid-template-columns:repeat(2,1fr)} .menu{padding:1em}}
 `;
@@ -74,13 +75,14 @@ export const key = (a) => { const k = NAMES[a][inp.dev === "pad" ? 1 : inp.dev =
 
 /* ---------- prikaz ---------- */
 function mkHud(who) {
-const pane = document.createElement("div"), hud = document.createElement("div"), nvEl = document.createElement("div"); pane.className = "pane"; hud.className = "hud" + (TOUCH ? " touch" : ""); nvEl.className = "nv"; hud.innerHTML = HTML; pane.style.setProperty("--pc", HERO[who].c);
+const pane = document.createElement("div"), hud = document.createElement("div"), nvEl = document.createElement("div"); pane.className = "pane"; hud.className = "hud" + (TOUCH ? " touch" : ""); nvEl.className = "nv"; hud.innerHTML = HTML;
 stage.insertBefore(pane, div); pane.append(nvEl, hud);
 const $ = (s) => hud.querySelector(s), K = (k) => hud.querySelector(`[data-k="${k}"]`), el = { x: $(".x"), hm: $(".hm"), hp: $(".hp"), am: $(".am"), ob: $(".ob"), ey: $(".ey"), bs: $(".bs"), msg: $(".msg"), us: $(".us"), hurt: $(".hurt"), dd: K("dd"), mk: K("mk"), nv: nvEl, nl: $(".nl"), sc: K("sc"), bn: K("bn"), pc: K("pc"), bd: K("bd"), fd: $(".fd"), fl: $(".fl"), wl: $(".wl"), rad: $(".rad"), dn: $(".dn"), clk: $(".clk") }, cx = el.rad.getContext("2d");
-$(".nm").textContent = HERO[who].ic + " " + HERO[who].n.toUpperCase(); let W0 = 900, H0 = 506;
+let W0 = 900, H0 = 506;
 let msgT = 0, hmT = 0, wlT = 0, hurtV = 0; const dirs = [];
 return {
   pane, el,
+  hero() { pane.style.setProperty("--pc", HERO[who].c); $(".nm").textContent = HERO[who].ic + " " + HERO[who].n.toUpperCase(); },
   place() { const two = layout.n > 1; pane.style.display = who && !two ? "none" : ""; const [x, y, w, h] = who && !two ? [0, 0, 1, 1] : paneRect(who); Object.assign(pane.style, { left: x * 100 + "%", top: y * 100 + "%", width: w * 100 + "%", height: h * 100 + "%" }); pane.classList.toggle("split", two); pane.classList.toggle("tb", two && layout.o !== "lr"); pane.classList.toggle("edge", !two || (layout.o === "lr" ? who === 1 : who === 0)); W0 = stage.clientWidth * w; H0 = stage.clientHeight * h; const u = two ? clamp(Math.min(W0 / 45, H0 / 25), 7, 24) : clamp(Math.min(W0 / 72, H0 / 38), 8, 26); pane.style.setProperty("--u", u + "px"); },
   msg(t, sub = "", d = 2.6) { el.msg.innerHTML = t + (sub ? `<small>${sub}</small>` : ""); el.msg.style.opacity = 1; msgT = d; },
   hitmark(kill) { hmT = kill ? 0.3 : 0.14; el.hm.style.color = kill ? "#ff4a36" : "#fff"; el.hm.style.transform = `scale(${kill ? 1.35 : 1})`; },
@@ -121,7 +123,7 @@ return {
     c.fillStyle = "#fff"; c.beginPath(); c.moveTo(0, -10); c.lineTo(7, 8); c.lineTo(0, 4); c.lineTo(-7, 8); c.fill(); const n = (dx, dz, t) => { const a = Math.cos(s.yaw), q = Math.sin(s.yaw); c.fillText(t, (dx * a - dz * q) * 86, (dx * q + dz * a) * 86); }; c.font = "bold 17px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "rgba(255,255,255,.75)"; n(0, -1, tr("S", "N")); c.restore(); },
 };
 }
-export const huds = [mkHud(0), mkHud(1)];
+export const huds = [mkHud(0), mkHud(1)]; huds.forEach((h) => h.hero());
 /* H = prikaz trenutnega igralca (glej useView); HA = obema hkrati */
 export const H = new Proxy({}, { get: (_, k) => { const h = huds[layout.n > 1 ? cur : 0], v = h[k]; return typeof v === "function" ? v.bind(h) : v; } });
 const both = (k) => (...a) => { for (let i = 0; i < layout.n; i++) huds[i][k](...a); };

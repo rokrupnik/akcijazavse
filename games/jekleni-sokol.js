@@ -14,8 +14,8 @@ import { THREE, TAU, LITE, TOUCH, V, rnd, lerp, clamp, pick, damp, angDiff, tr, 
 import { World, hemi, sun } from "./sokol/world.js";
 import * as FX from "./sokol/fx.js";
 import * as MD from "./sokol/models.js";
-import { WEAPONS, WORDER, HERO } from "./sokol/models.js";
-import { H, HA, Menu, key, controlsHTML, arsenalHTML, padLine } from "./sokol/ui.js";
+import { WEAPONS, WORDER, HERO, SKINS } from "./sokol/models.js";
+import { H, HA, huds, Menu, key, controlsHTML, arsenalHTML, padLine } from "./sokol/ui.js";
 import { MISSIONS } from "./sokol/missions.js";
 
 const DIFF = [{ n: tr("Lahko", "Easy"), dmg: 0.45, acc: 1.7, see: 0.7, hp: 0.75 }, { n: tr("Normalno", "Normal"), dmg: 1, acc: 1, see: 1, hp: 1 }, { n: tr("Težko", "Hard"), dmg: 1.6, acc: 0.65, see: 1.3, hp: 1.2 }];
@@ -30,6 +30,15 @@ const yawTo = (a, b) => Math.atan2(a.x - b.x, a.z - b.z);
    =========================================================== */
 const mkPlayer = (i) => { const gun = new THREE.Group(); views[i].cam.add(gun); return { i, gun, guns: {}, body: null, P: { i, pos: V(0, 0, 0), vel: V(0, 0, 0), yaw: 0, pitch: 0, hp: 100, eye: 1.7, mag: {}, res: {}, w: "pistol", own: ["pistol"], nades: 3, dead: 0, inv: 0 }, J: { pos: V(0, 0, 0), vel: V(0, 0, 0), yaw: 0, pitch: 0, roll: 0, spd: 80 }, VM: { swap: 0, sway: V(0, 0, 0), kick: 0, bob: 0, ads: 0, rel: 0, mel: 0, show: false } }; };
 const PL = [mkPlayer(0), mkPlayer(1)]; let { P, J, VM, gun, guns } = PL[0];
+/* vojaki so skupni obema igralcema (vsak je lahko le pri enem); setSkin(i, k) preobleče igralca i */
+const dolls = []; const doll = (k) => { if (!dolls[k]) scene.add(dolls[k] = MD.soldier(k)); return dolls[k]; };
+function setSkin(i, k) {
+  const o = save.skin[i]; if (k === o) return; if (save.skin[1 - i] === k) dress(1 - i, o); dress(i, k); store();
+}
+function dress(i, k) {
+  const q = PL[i]; save.skin[i] = k; HERO[i] = SKINS[k]; huds[i].hero(); if (q.body) { q.body.visible = false; q.body = null; } for (const w in q.guns) { q.gun.remove(q.guns[w]); delete q.guns[w]; }
+  if (!G.L || G.mode === "menu") return; if (!G.L.air) { const c = cur; use(i); equip(P.w, true); use(c); } else if (q.J.m) { const m = MD.jet(false, k); m.position.copy(q.J.m.position); m.quaternion.copy(q.J.m.quaternion); m.visible = q.J.m.visible; dyn.remove(q.J.m); dyn.add(q.J.m = m); }
+}
 function use(i) { ({ P, J, VM, gun, guns } = PL[i]); useView(i); }
 export const G = { mode: "menu", n: 1, get P() { return P; }, get J() { return J; }, ents: [], shots: [], picks: [], uses: [], photos: [], decor: [], after: [], W: null, L: null };
 const two = () => G.n > 1, mate = () => PL[1 - P.i].P, team = () => (two() ? PL : [PL[0]]), alive = () => team().filter((q) => !(q.P.dead > 0)), eyeOf = (q) => (G.L.air ? q.J.pos : q.P.pos);
@@ -257,7 +266,7 @@ function nearestAir(f, ang, max) { let b = null, bs = 1e9; for (const e of G.ent
    IGRALEC NA TLEH
    =========================================================== */
 const SIGHT = { pistol: 0.066, smg: 0.112, rifle: 0.125, shotgun: 0.072, sniper: 0.115, rocket: 0.16, laser: 0.1, arc: 0.17 };
-function equip(id, quiet) { if (!P.own.includes(id)) return; if (guns[P.w]) guns[P.w].visible = false; P.w = id; if (!guns[id]) { guns[id] = MD.viewGun(id, P.i); gun.add(guns[id]); } guns[id].visible = true; VM.swap = 1; P.rel = 0; P.cool = Math.max(P.cool || 0, 0.28); if (!quiet) { sfx("swap"); H.weapons(P.own, id); } }
+function equip(id, quiet) { if (!P.own.includes(id)) return; if (guns[P.w]) guns[P.w].visible = false; P.w = id; if (!guns[id]) { guns[id] = MD.viewGun(id, save.skin[P.i]); gun.add(guns[id]); } guns[id].visible = true; VM.swap = 1; P.rel = 0; P.cool = Math.max(P.cool || 0, 0.28); if (!quiet) { sfx("swap"); H.weapons(P.own, id); } }
 function giveW(id) { const W = WEAPONS[id]; if (!P.own.includes(id)) { P.own.push(id); P.own.sort((a, b) => WORDER.indexOf(a) - WORDER.indexOf(b)); } P.mag[id] = W.mag; P.res[id] = Math.max(P.res[id] || 0, Math.round(W.res * 0.7)); if (!save.owned.includes(id)) { save.owned.push(id); store(); } }
 function hurtP(d, from, enemy) {
   if (P.dead > 0 || G.wipe > 0 || G.mode !== "play" || P.inv > 0) return; if (enemy) d *= D().dmg; P.hp -= d; P.hurtT = 0; const ang = from ? yawTo(P.pos, from) : null; H.hurt(clamp(d / 45, 0.18, 0.8), ang); sfx("hurt"); FX.cam.shake = Math.min(1, FX.cam.shake + d * 0.012); rumble(clamp(d / 40, 0.2, 1), 0.4, 160);
@@ -419,7 +428,8 @@ function takePick(q) {
    =========================================================== */
 /* točka za vrnitev: kdor je v zraku ali na tleh, dobi soigralčevo */
 G.checkpoint = () => { const ok = (q) => !(q.P.dead > 0) && (G.L.air || q.P.gnd), l = team().filter(ok); if (!l.length) return; for (const q of team()) { const o = ok(q) ? q : l[0], p = (G.L.air ? o.J.pos : o.P.pos).clone(); if (o !== q && G.L.air) p.x += 30; q.P.cp = { p, yaw: G.L.air ? o.J.yaw : o.P.yaw }; } };
-G.radio = (t, who) => HA.radio(who || tr("Poveljnik", "Commander"), t);
+/* sporočila so napisana za Sokola; poveljnik pokliče izbranega vojaka (v dvoje enega od njiju) */
+G.radio = (t, who) => { const n = HERO[pick(team()).i].n; HA.radio(who || tr("Poveljnik", "Commander"), t.replace(/\b(Sokol|Falcon)\b/g, n)); };
 G.hurt = hurtEnt; G.H = HA; G.FX = FX; G.sfx = sfx; G.MD = MD; G.dyn = dyn; G.giveW = giveW; G.explode = explode; G.key = key;
 G.alive = (f) => G.ents.filter((e) => e.alive && e.enemy && (!f || f(e))).length;
 function nextStep() { G.si++; const s = G.L.steps[G.si]; if (!s) return finish(true); if (s.init) s.init(G); if (G.si) { sfx("obj"); G.checkpoint(); each(() => H.msg(tr("Nova naloga", "New objective"), typeof s.t === "function" ? s.t(G) : s.t, 3)); } }
@@ -427,7 +437,7 @@ function clearLevel() { for (const o of dyn.children.slice()) dyn.remove(o); G.e
 /* začetno stanje trenutnega igralca */
 function fresh() { P.own = WORDER.filter((w) => save.owned.includes(w)); for (const w of WORDER) { P.mag[w] = WEAPONS[w].mag; P.res[w] = WEAPONS[w].res === Infinity ? Infinity : Math.round(WEAPONS[w].res * 0.6); } Object.assign(P, { hp: 100, nades: 3, crouch: false, binoc: false, rel: 0, cool: 0, pitch: 0, eye: 1.7, spl: false, sprint: false, gnd: true, rcl: 0, bloom: 0, dead: 0, inv: 0, nv: false, use: null, pc: null, pf: 0, gw: 0, bw: 0, tg: null, snap: null, hurtT: 9 }); P.vel.set(0, 0, 0); Object.assign(VM, { swap: 0, kick: 0, ads: 0, mel: 0, show: false }); }
 function arm() {
-  const L = G.L; if (L.air) { if (J.m) dyn.remove(J.m); J.m = MD.jet(false, P.i); dyn.add(J.m); Object.assign(J, { pitch: 0, roll: 0, spd: 88, mis: 6, ys: 0, ps: 0, cand: null, lead: null, lk: 0, mx: 0, my: 0, cam: null, gc: 0 }); }
+  const L = G.L; if (L.air) { if (J.m) dyn.remove(J.m); J.m = MD.jet(false, save.skin[P.i]); dyn.add(J.m); Object.assign(J, { pitch: 0, roll: 0, spd: 88, mis: 6, ys: 0, ps: 0, cand: null, lead: null, lk: 0, mx: 0, my: 0, cam: null, gc: 0 }); }
   else equip(L.weapon && P.own.includes(L.weapon) ? L.weapon : P.own.includes("rifle") && !L.stealth ? "rifle" : "pistol", true);
 }
 function reviveUses() { G.uses = G.uses.filter((u) => u.who === undefined); if (two() && !G.L.air) for (const i of [0, 1]) G.uses.push({ who: i, p: PL[1 - i].P.pos, r: 2.7, hold: 1.3, many: 1, t: tr("oživi soigralca", "revive your partner"), on: () => PL[1 - i].P.dead > 0 && !(G.wipe > 0), fn: () => { PL[i].P.saves++; reviveP(1 - i, 70); HA.msg(tr("Soigralec je oživljen!", "Partner revived!"), "💪", 1.4); } }); }
@@ -469,35 +479,47 @@ function dropIn(l) { join(l); G.coop = true; use(1); fresh(); Object.assign(P, {
 /* izbira naprav: vsak pritisne A (kontroler) ali Enter (tipkovnica) */
 const devName = (d) => (d === "kb" ? tr("⌨️ Tipkovnica in miška", "⌨️ Keyboard and mouse") : `🎮 ${tr("Kontroler", "Controller")} ${pads().findIndex((g) => g.index === d) + 1 || ""}`); let lob = null;
 function lobby(inGame, keep) {
-  const S = lob ? lob.s : [seats ? seats[0] : null, seats ? seats[1] : null]; lob = { s: S, inGame, busy: 0.25 }; if (!keep && seats && !inGame) setSeats(null); G.mode = inGame ? "pause" : "menu"; drawLobby();
+  const S = lob ? lob.s : [seats ? seats[0] : null, seats ? seats[1] : null]; lob = { s: S, rd: lob && lob.rd ? lob.rd : [!!inGame && S[0] !== null, false], inGame, busy: 0.25 }; if (!keep && seats && !inGame) setSeats(null); G.mode = inGame ? "pause" : "menu"; drawLobby();
 }
 function drawLobby(f) {
-  const S = lob.s, full = S[0] !== null && S[1] !== null, np = pads().length, seat = (i) => { const h = HERO[i], d = S[i]; return `<div class="seat ${d !== null ? "on" : ""}" data-seat="${i}" style="--pc:${h.c}"><b class="t">${h.ic} ${tr("Igralec", "Player")} ${i + 1}: ${h.n}</b>${d !== null ? `<span>${devName(d)}</span><span class="ok">✓ ${tr("Pripravljen", "Ready")}</span>` : `<span>${S[1 - i] === null && i ? tr("čaka na prvega igralca", "waiting for player 1") : `${tr("Pritisni", "Press")} <kbd>A</kbd> ${tr("na kontrolerju", "on a controller")}${S.includes("kb") || TOUCH ? "" : ` ${tr("ali", "or")} <kbd>Enter</kbd> ${tr("na tipkovnici", "on the keyboard")}`}`}</span>`}</div>`; };
-  Menu.show(`<div><h2>${tr("Dva igralca", "Two players")}</h2><p style="margin:.5em auto 0">${tr("Skupaj v isti misiji, vsak na svoji polovici zaslona.", "Together in one mission, each on their own half of the screen.")} ${np > 1 ? `🎮🎮 ${tr("Zaznana sta dva kontrolerja.", "Two controllers found.")}` : np ? `🎮 ${tr("Zaznan je en kontroler. Drugi lahko igra s tipkovnico in miško ali pa prižge svoj kontroler in pritisne A.", "One controller found. The other player can use keyboard and mouse, or turn on a controller and press A.")}` : tr("Poveži kontroler (USB ali Bluetooth) in pritisni A.", "Connect a controller (USB or Bluetooth) and press A.")}</p></div><div class="seats">${seat(0)}${seat(1)}</div><div class="row" style="justify-content:center"><button data-a="go" class="${full ? "pri" : ""}" ${full ? "" : "disabled"}>${lob.inGame ? tr("V igro!", "Into the game!") : tr("Izberi misijo", "Choose a mission")} ▶</button><button data-a="o">🖥️ ${tr("Zaslon", "Screen")}: <b>${splitName()}</b></button><button data-a="x" ${full ? "" : "disabled"}>🔄 ${tr("Zamenjaj igralca", "Swap players")}</button><button data-a="b">${tr("Nazaj", "Back")}</button></div>`, (a) => {
+  const S = lob.s, full = S[0] !== null && S[1] !== null && lob.rd[0] && lob.rd[1], np = pads().length, seat = (i) => { const h = HERO[i], d = S[i]; return `<div class="seat ${d !== null ? "on" : ""}" data-seat="${i}" style="--pc:${h.c}"><b class="t">${tr("Igralec", "Player")} ${i + 1}</b>${d !== null ? `<span class="sk"><i data-ar="${i}-">◀</i>${h.ic} ${h.n}<i data-ar="${i}+">▶</i></span><span>${devName(d)}</span>${lob.rd[i] ? `<span class="ok">✓ ${tr("Pripravljen", "Ready")}</span>` : `<span>${tr("◀ ▶ izberi vojaka, nato", "◀ ▶ choose a soldier, then")} <kbd>${d === "kb" ? "Enter" : "A"}</kbd></span>`}` : `<span>${S[1 - i] === null && i ? tr("čaka na prvega igralca", "waiting for player 1") : `${tr("Pritisni", "Press")} <kbd>A</kbd> ${tr("na kontrolerju", "on a controller")}${S.includes("kb") || TOUCH ? "" : ` ${tr("ali", "or")} <kbd>Enter</kbd> ${tr("na tipkovnici", "on the keyboard")}`}`}</span>`}</div>`; };
+  Menu.show(`<div><h2>${tr("Dva igralca", "Two players")}</h2><p style="margin:.5em auto 0">${tr("Skupaj v isti misiji, vsak na svoji polovici zaslona.", "Together in one mission, each on their own half of the screen.")} ${np > 1 ? `🎮🎮 ${tr("Zaznana sta dva kontrolerja.", "Two controllers found.")}` : np ? `🎮 ${tr("Zaznan je en kontroler. Drugi lahko igra s tipkovnico in miško ali pa prižge svoj kontroler in pritisne A.", "One controller found. The other player can use keyboard and mouse, or turn on a controller and press A.")}` : tr("Poveži kontroler (USB ali Bluetooth) in pritisni A.", "Connect a controller (USB or Bluetooth) and press A.")}</p></div><div class="seats">${seat(0)}${seat(1)}</div><div class="row" style="justify-content:center"><button data-a="go" class="${full ? "pri" : ""}" ${full ? "" : "disabled"}>${lob.inGame ? tr("V igro!", "Into the game!") : tr("Izberi misijo", "Choose a mission")} ▶</button><button data-a="o">🖥️ ${tr("Zaslon", "Screen")}: <b>${splitName()}</b></button><button data-a="x" ${full ? "" : "disabled"}>🔄 ${tr("Zamenjaj strani", "Swap sides")}</button><button data-a="b">${tr("Nazaj", "Back")}</button></div>`, (a) => {
     if (a === "go") { const s = lob.s.slice(), g = lob.inGame; lob = null; if (g) dropIn(s); else { join(s); home(); } }
-    else if (a === "o") { save.split = save.split === "lr" ? "tb" : "lr"; store(); drawLobby("o"); } else if (a === "x") { lob.s.reverse(); drawLobby("x"); } else lobbyBack();
+    else if (a === "o") { save.split = save.split === "lr" ? "tb" : "lr"; store(); drawLobby("o"); } else if (a === "x") { lob.s.reverse(); setSkin(0, save.skin[1]); drawLobby("x"); } else lobbyBack();
   }, null, "lob"); if (f) Menu.focus(document.querySelector(`#ui-overlay [data-a="${f}"]`));
-  document.querySelectorAll("#ui-overlay [data-seat]").forEach((n) => n.addEventListener("click", () => { if (!TOUCH) seatPress("kb", "ok", true); }));
+  document.querySelectorAll("#ui-overlay [data-seat]").forEach((n) => n.addEventListener("click", (e) => { const r = e.target.closest("[data-ar]"); if (r) { nextSkin(+r.dataset.ar[0], r.dataset.ar[1] === "+" ? 1 : -1); return; } if (!TOUCH) seatPress("kb", "ok", true); }));
 }
 function lobbyBack() { const g = lob.inGame; lob = null; if (g) { G.mode = "play"; use(0); pause(); } else { leave(); home(); } }
+/* naslednji prosti vojak (soigralčevega preskoči) */
+function nextSkin(i, d) { const N = SKINS.length; let k = save.skin[i]; do k = (k + d + N) % N; while (k === save.skin[1 - i]); setSkin(i, k); doll(k).userData.hi = 0.9; sfx("ui"); drawLobby(); }
 /* vrne true, če je pritisk porabljen za sedež */
 function seatPress(id, a, click) {
-  const S = lob.s, i = S.indexOf(id); if (a === "ok") { if (i >= 0) return !!click; const j = S.indexOf(null); if (j < 0) return true; if (j === 1 && S[0] === null) return true; S[j] = id; sfx("weapon"); if (PL[j].body) PL[j].body.userData.hi = 1.6; drawLobby(); return true; }
-  if (a === "back") { if (i >= 0) { S[i] = null; if (i === 0 && S[1] !== null) { S[0] = S[1]; S[1] = null; } sfx("ui"); drawLobby(); } else lobbyBack(); return true; } return false;
+  const S = lob.s, rd = lob.rd, i = S.indexOf(id); if (a === "left" || a === "right") { if (i < 0 || rd[i]) return false; nextSkin(i, a === "left" ? -1 : 1); return true; }
+  if (a === "ok") { if (i >= 0) { if (rd[i]) return !!click; rd[i] = true; sfx("weapon"); doll(save.skin[i]).userData.hi = 1.6; drawLobby(); return true; } const j = S.indexOf(null); if (j < 0) return true; if (j === 1 && S[0] === null) return true; S[j] = id; rd[j] = false; sfx("ok"); doll(save.skin[j]).userData.hi = 0.9; drawLobby(); return true; }
+  if (a === "back") { if (i >= 0 && rd[i]) { rd[i] = false; sfx("ui"); drawLobby(); } else if (i >= 0) { S[i] = null; if (i === 0 && S[1] !== null) { S[0] = S[1]; S[1] = null; rd[0] = rd[1]; rd[1] = false; setSkin(0, save.skin[1]); } sfx("ui"); drawLobby(); } else lobbyBack(); return true; } return false;
 }
 let padN = -1; function stepLobby(dt) {
   if (lob.busy > 0) { lob.busy -= dt; return; } const n = pads().length; if (n !== padN) { padN = n; drawLobby(); }
   let ate = false; const seen = []; for (const p of presses) { if (p.a === "menu") p.a = "ok"; if (seen.includes(p.a) && !lob.s.includes(p.id)) continue; seen.push(p.a); if (seatPress(p.id, p.a)) ate = true; if (!lob) return; }
   /* kdor že sedi in čaka, z A ne sme sprožiti prvega gumba; najprej se mora premakniti po meniju */
   if (["up", "down", "left", "right", "navU", "navD", "navL", "navR"].some(hit)) lob.nav = true;
+  if (lob.s.some((d, i) => d !== null && !lob.rd[i])) return;   /* nekdo še izbira vojaka: palčka je njegova */
   if (!ate && !(hit("ok") && lob.s.includes(null) && !lob.nav)) Menu.step();
+}
+/* igra za enega: izbira vojaka (štirje stojijo na otoku, izbrani stopi naprej) */
+const SHOW = ["rifle", "shotgun", "sniper", "smg"]; let pk = null, picked = false;
+function pickOne(then) {
+  G.mode = "menu"; pk = { f: -1 }; Menu.show(`<div><h2>${tr("Izberi svojega vojaka", "Choose your soldier")}</h2></div><div class="skins">${SKINS.map((h, k) => `<button data-a="k${k}" data-k="${k}" class="${k === save.skin[0] ? "pri" : ""}" style="--pc:${h.c}">${h.ic} ${h.n}</button>`).join("")}</div><div class="row" style="justify-content:center"><button data-a="b">${tr("Nazaj", "Back")}</button></div>`, (a) => { if (a === "b") return home(); pk = null; picked = true; setSkin(0, +a[1]); then(); }, home, "lob");
 }
 /* vojaka za prikaz: v igri ga vidi soigralec, v izbiri igralcev pa stojita na otoku */
 function bodies(dt) {
+  if (pk) { const f = document.querySelector("#ui-overlay button.f[data-k]"), n = f ? +f.dataset.k : -1; if (n !== pk.f) { pk.f = n; if (n >= 0) doll(n).userData.hi = 1.1; }
+    SKINS.forEach((_, k) => { const b = doll(k), u = b.userData, x = (k - 1.5) * 1.42; u.fz = damp(u.fz || 0, k === n ? 1 : 0, 9, dt); b.visible = true; b.position.set(x * (1 - u.fz * 0.12), 0, 73 + u.fz * 0.7); b.position.y = G.W.floor(b.position.x, 99, b.position.z); b.rotation.y = Math.PI - x * 0.1; u.hi = Math.max(0, (u.hi || 0) - dt); MD.animSoldier(b, { w: SHOW[k], vx: 0, vz: 0, pitch: -0.12, gnd: true, wave: u.hi > 0 }, dt); }); return; }
+  for (const b of dolls) if (b && !PL.some((q) => q.body === b)) b.visible = false;
   const L = lob && !lob.inGame; for (const q of PL) {
     const on = L ? lob.s[q.i] !== null : (G.mode === "play" || G.mode === "pause" || G.mode === "end") && G.L && !G.L.air && q.i < G.n; if (!on) { if (q.body) q.body.visible = false; continue; }
-    if (!q.body) { q.body = MD.soldier(q.i); scene.add(q.body); } const b = q.body, p = q.P, v = q.VM; b.visible = true;
-    if (L) { const z = 73.5; b.position.set(q.i ? 1.05 : -1.05, 0, z); b.position.y = G.W.floor(b.position.x, 99, z); b.rotation.y = Math.PI + (q.i ? 0.22 : -0.22); b.userData.hi = Math.max(0, (b.userData.hi || 0) - dt); MD.animSoldier(b, { w: q.i ? "shotgun" : "rifle", vx: 0, vz: 0, pitch: -0.12, gnd: true, wave: b.userData.hi > 0 }, dt); continue; }
+    if (!q.body) { q.body = doll(save.skin[q.i]); } const b = q.body, p = q.P, v = q.VM; b.visible = true;
+    if (L) { const z = 73.5; b.position.set(q.i ? 1.05 : -1.05, 0, z); b.position.y = G.W.floor(b.position.x, 99, z); b.rotation.y = Math.PI + (q.i ? 0.22 : -0.22); b.userData.hi = Math.max(0, (b.userData.hi || 0) - dt); MD.animSoldier(b, { w: SHOW[save.skin[q.i]], vx: 0, vz: 0, pitch: -0.12, gnd: true, wave: b.userData.hi > 0 }, dt); continue; }
     if (G.mode === "pause") continue; b.position.copy(p.pos); b.rotation.y = p.yaw; const s = Math.sin(p.yaw), c = Math.cos(p.yaw), we = WEAPONS[p.w];
     MD.animSoldier(b, { w: p.w, vx: p.vel.x * c - p.vel.z * s, vz: p.vel.x * s + p.vel.z * c, pitch: p.pitch, crouch: p.crouch, ads: v.ads > 0.4, gnd: p.gnd, rel: p.rel > 0 ? 1 - p.rel / we.rel : 0, binoc: p.binoc, dead: p.dead > 0, kick: v.kick, mel: v.mel }, dt);
   }
@@ -505,13 +527,13 @@ function bodies(dt) {
 /* ---------- meniji ---------- */
 const open = (i) => i === 0 || !!save.done[MISSIONS[MISSIONS[i].survive ? 0 : i - 1].id];
 function home() {
-  lob = null; ptr.wantLock = false; unlock(); use(0); setLayout(1); HA.place(); HA.play(false); HA.fade(0); if (G.mode !== "menu" || !G.W || G.mi !== 0) { load(0); G.ents.slice().forEach((e) => { if (e.enemy) { e.alive = false; dyn.remove(e.m); } }); } G.mode = "menu"; G.wipe = 0; music.mood = 0;
+  lob = pk = null; ptr.wantLock = false; unlock(); use(0); setLayout(1); HA.place(); HA.play(false); HA.fade(0); if (G.mode !== "menu" || !G.W || G.mi !== 0) { load(0); G.ents.slice().forEach((e) => { if (e.enemy) { e.alive = false; dyn.remove(e.m); } }); } G.mode = "menu"; G.wipe = 0; music.mood = 0;
   const nxt = Math.max(0, MISSIONS.findIndex((m, i) => open(i) && !save.done[m.id] && !m.survive));
   Menu.show(`<h2>${tr("Jekleni sokol", "Steel Falcon")}</h2><p>${tr("Vojska robotov je zasedla otoke. Ti si vojak, vohun in pilot — ustavi jo!", "An army of robots has taken the islands. You are a soldier, a spy and a pilot — stop it!")}</p>
-  <div class="who"><button data-a="p1" class="${two() ? "" : "sel"}">👤 ${tr("En igralec", "One player")}</button><button data-a="p2" class="${two() ? "sel" : ""}">👥 ${tr("Dva igralca", "Two players")}</button>${two() ? PL.map((q) => `<span class="chip" style="--pc:${HERO[q.i].c}">${HERO[q.i].ic} ${HERO[q.i].n}: ${devName(seats[q.i])}</span>`).join("") : `<span style="opacity:.85">${tr("na razdeljenem zaslonu", "split screen")}</span>`}</div>
+  <div class="who"><button data-a="p1" class="${two() ? "" : "sel"}">👤 ${tr("En igralec", "One player")}</button><button data-a="p2" class="${two() ? "sel" : ""}">👥 ${tr("Dva igralca", "Two players")}</button>${two() ? PL.map((q) => `<span class="chip" style="--pc:${HERO[q.i].c}">${HERO[q.i].ic} ${HERO[q.i].n}: ${devName(seats[q.i])}</span>`).join("") : `<button data-a="p1">${HERO[0].ic} ${HERO[0].n} · ${tr("zamenjaj", "change")}</button>`}</div>
   <div class="mis">${MISSIONS.map((m, i) => { const o = open(i), d = save.done[m.id]; return `<button data-a="m${i}" ${o ? "" : "disabled"} class="${i === nxt ? "pri" : ""}" ${i === nxt ? 'style="background:rgba(178,53,39,.9);color:#fff"' : ""}><b>${o ? m.ic : "🔒"} ${m.n}</b><span>${o ? m.d : tr("Najprej opravi prejšnjo misijo", "Finish the previous mission first")}</span><em>${m.survive ? (save[two() ? "best2" : "best"] ? tr("Rekord: val ", "Record: wave ") + save[two() ? "best2" : "best"] : "") : d ? "★".repeat(d.reduce((a, b) => a + b, 0)) + "☆".repeat(3 - d.reduce((a, b) => a + b, 0)) : ""}</em></button>`; }).join("")}</div>
   <div class="row"><button data-a="ars">🔫 ${tr("Orožarna", "Armoury")} ${save.owned.length}/${WORDER.length}</button><button data-a="set">⚙️ ${tr("Nastavitve", "Settings")}</button><button data-a="ctl">🎮 ${tr("Upravljanje", "Controls")}</button></div><p id="padl">${TOUCH ? tr("📱 Najbolje na celem zaslonu, ležeče", "📱 Best in full screen, landscape") : padLine()}</p>`, (a) => {
-    if (a[0] === "m") begin(+a.slice(1)); else if (a === "p1") { leave(); home(); } else if (a === "p2") { lob = { s: seats ? seats.slice() : [null, null], inGame: false }; lobby(false); } else if (a === "set") settings(home); else Menu.show((a === "ars" ? arsenalHTML() : controlsHTML()) + `<div class="row"><button class="pri" data-a="b">${tr("Nazaj", "Back")}</button></div>`, home, home);
+    if (a[0] === "m") { const go = () => begin(+a.slice(1)); if (two() || picked) go(); else pickOne(go); } else if (a === "p1") { leave(); pickOne(home); } else if (a === "p2") { lob = { s: seats ? seats.slice() : [null, null], inGame: false }; lobby(false); } else if (a === "set") settings(home); else Menu.show((a === "ars" ? arsenalHTML() : controlsHTML()) + `<div class="row"><button class="pri" data-a="b">${tr("Nazaj", "Back")}</button></div>`, home, home);
   });
 }
 let setWho = 0; function settings(back, f) {
@@ -558,7 +580,7 @@ function frame(now) {
 }
 /* priprava prizora za pogled i: kaj ta igralec vidi in kaj ne (svojega telesa ne, svojo senco ja) */
 function prep(i) {
-  const menu = G.mode === "menu", lb = lob && !lob.inGame, one = layout.n < 2; use(i); for (const q of PL) { q.gun.visible = !menu && q.i === i && q.i < G.n && q.VM.show && !G.L.air; if (q.body) q.body.userData.hide(!menu && q.i === i); }
+  const menu = G.mode === "menu", lb = pk || (lob && !lob.inGame), one = layout.n < 2; use(i); for (const q of PL) { q.gun.visible = !menu && q.i === i && q.i < G.n && q.VM.show && !G.L.air; } for (const b of dolls) if (b) b.userData.hide(!menu && b === PL[i].body);
   hemi.intensity = menu || G.L.air ? G.W.hemiI : G.W.hemiI * (P.nv ? 2 : 1) + (P.nv ? 0.9 : 0); FX.px(viewPx());
   G.W.view(i, camera, menu ? v1.set(0, 5, lb ? 72 : -20) : eyeOf(PL[i]), one || menu ? null : eyeOf(PL[1 - i]));
 }
@@ -567,13 +589,13 @@ function tickGame(dt) {
   if (Menu.open) { if (lob) stepLobby(dt); else if (G.mode === "pause" && hit("pause")) resume(); else Menu.step(); use(0); }
   else if (G.mode === "play") {
     use(0); let pz = -1; each((i) => { if (pz < 0 && (hit("pause") || (ptr.lost && usesKb() && (!two() || inp.src === "kb")))) pz = i; }); const jn = joiner();
-    if (jn) dropIn([jn.p1, jn.p2]); else if (pz >= 0) { ptr.lost = false; use(pz); pause(); use(0); }
+    if (jn) { pause(); lob = { s: [jn.p1, jn.p2], rd: [true, false] }; lobby(true); } else if (pz >= 0) { ptr.lost = false; use(pz); pause(); use(0); }
     else { step(dt); use(0); if (G.mode === "play") { if (G.L.air) each(() => jetCam(dt)); if (two() && G.mode === "play") padGone(dt); } }
   }
   if (!G.W) return; use(0);
   if (G.mode === "menu") {
     menuT += dt; const a = menuT * 0.05 + 0.6; camera.up.set(0, 1, 0);
-    if (lob) { const y = G.W.H(0, 62); camera.position.set(Math.sin(menuT * 0.3) * 0.25, y + 1.5, 77.7); camera.lookAt(0, y + 0.72, 73); camera.fov = 44; } else { camera.position.set(Math.sin(a) * 74, 25 + Math.sin(a * 0.7) * 5, 10 + Math.cos(a) * 74); camera.lookAt(0, 4, -20); camera.fov = 58; }
+    if (lob || pk) { const y = G.W.H(0, 62); camera.position.set(Math.sin(menuT * 0.3) * 0.25, y + 1.5, 77.7); camera.lookAt(0, y + 0.72, 73); camera.fov = 44; } else { camera.position.set(Math.sin(a) * 74, 25 + Math.sin(a * 0.7) * 5, 10 + Math.cos(a) * 74); camera.lookAt(0, 4, -20); camera.fov = 58; }
     camera.updateProjectionMatrix(); for (const e of G.ents) if (e.spin) e.m.userData.head.rotation.y += dt * 0.7;
   } else if (G.L.air && G.mode === "end") each(() => jetCam(dt));
   const live = G.mode === "play" || G.mode === "menu" || G.mode === "end"; G.W.dt = 0; if (live) { FX.step(dt, G.W); G.W.tick(dt); FX.flush(); if (G.L.anim) G.L.anim(G, dt); } bodies(dt);
@@ -583,5 +605,5 @@ function tickGame(dt) {
 let goneT = 0; function padGone(dt) { const i = views.findIndex((v) => v.inp.src !== "kb" && !v.inp.pad); goneT = i < 0 ? 0 : goneT + dt; if (goneT > 0.6) { goneT = 0; use(i); pause(`${HERO[i].ic} ${HERO[i].n}: ${tr("kontroler se je izključil. Prižgi ga in pritisni A (lahko tudi na drugem kontrolerju).", "the controller was disconnected. Turn it on and press A (another controller works too).")}`); use(0); } }
 document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); }); window.addEventListener("blur", () => { if (usesKb()) pause(); });
 window.addEventListener("gamepadconnected", () => { const p = document.getElementById("padl"); if (p) p.innerHTML = padLine(); }); window.addEventListener("gamepaddisconnected", () => { if (!two() && minp.dev === "pad") pause(); const p = document.getElementById("padl"); if (p) p.innerHTML = padLine(); });
-if (/[?&]test\b/.test(location.search) && location.hostname === "localhost") Object.assign(window, { __g: { G, PL, use, each, lobby, seatPress, join, dropIn, leave, pause, MD, views, layout, setLayout, HA, scene, renderer, reviveP, hurtP, toMate, prep, get lob() { return lob; }, get P() { return P; }, get J() { return J; }, begin, load, resume, home, step, tickGame, inp, save, camera, finish, equip, giveW, hurtEnt, render } });
+if (/[?&]test\b/.test(location.search) && location.hostname === "localhost") Object.assign(window, { __g: { G, PL, use, each, lobby, seatPress, join, dropIn, leave, pause, MD, views, layout, setLayout, HA, scene, renderer, reviveP, hurtP, pickOne, setSkin, dolls, toMate, prep, get lob() { return lob; }, get P() { return P; }, get J() { return J; }, begin, load, resume, home, step, tickGame, inp, save, camera, finish, equip, giveW, hurtEnt, render } });
 home(); requestAnimationFrame(frame);

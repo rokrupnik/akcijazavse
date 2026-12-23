@@ -1,7 +1,7 @@
 /* ===========================================================
    JEKLENI SOKOL — modeli (sestavljeni iz gradnikov, gledajo proti -Z)
    =========================================================== */
-import { THREE, TAU, V, M, TM, Batch, tr, clamp, damp, lerp } from "./core.js";
+import { THREE, TAU, V, M, TM, Batch, tr, clamp, damp, lerp, save } from "./core.js";
 
 const cache = new Map();
 /* predloga: geometrija se naredi enkrat, nato se deli med vsemi kopijami */
@@ -54,14 +54,19 @@ function vmFix(g) { g.traverse((o) => { if (o.isMesh) { o.material = vmMat(o.mat
 const limb = (b, m, A, B, r1, r2, c) => { const d = V(B[0] - A[0], B[1] - A[1], B[2] - A[2]), l = d.length(), g2 = new THREE.CylinderGeometry(r2, r1, l, 16, 1), q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()); b.geo(m, g2, new THREE.Matrix4().compose(V((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2), q, V(1, 1, 1)), c); };
 /* zaobljen kvader (superelipsoid): dlan, členki, blazinice */
 const pad = (b, m, x, y, z, w, h, d, c, rx = 0, ry = 0, rz = 0) => { const q = new THREE.SphereGeometry(1, 18, 12), Q = q.attributes.position, N = q.attributes.normal, f = (v, k) => Math.sign(v) * Math.abs(v) ** k; for (let i = 0; i < Q.count; i++) { const X = Q.getX(i), Y = Q.getY(i), Z = Q.getZ(i); Q.setXYZ(i, f(X, 0.5) * w / 2, f(Y, 0.5) * h / 2, f(Z, 0.5) * d / 2); const n = V(f(X, 1.5) / w, f(Y, 1.5) / h, f(Z, 1.5) / d).normalize(); N.setXYZ(i, n.x, n.y, n.z); } b.geo(m, q, TM(x, y, z, rx, ry, rz), c); };
-/* IGRALCA: Sokol (zelen, modre oznake) in Tiger (peščen, oranžne oznake) */
-export const HERO = [
+/* VOJAKI, med katerimi izbira vsak igralec: Sokol (zelen), Tiger (peščen), Volk (snežen), Kobra (nočna) */
+export const SKINS = [
   { n: tr("Sokol", "Falcon"), ic: "🦅", c: "#3fa9ff", camo: "camo", tint: "#d8dcc4", tint2: "#a8ac90", gl: ["#4a5238", "#49513a", "#525a40", "#4d553c", "#565f43", "#3c432f"], vest: "#3d4632", vest2: "#2b3224", hat: "#4d5840", boot: "#23231f", strap: "#2b3026", skin: "#d9a07c", team: "#2f86e0", lens: "#38b6ff" },
   { n: tr("Tiger", "Tiger"), ic: "🐯", c: "#ff9a2e", camo: "camo2", tint: "#f2e6cf", tint2: "#c8b48c", gl: ["#7a6242", "#765e3f", "#866c49", "#7c6444", "#8c724e", "#5f4b32"], vest: "#7d6844", vest2: "#54452d", hat: "#a58a5c", boot: "#5a4129", strap: "#4a3a24", skin: "#c98d66", team: "#f07a1a", lens: "#ffae30" },
+  { n: tr("Volk", "Wolf"), ic: "🐺", c: "#c9a2ff", camo: "camo3", tint: "#ffffff", tint2: "#c3ccd6", gl: ["#8d98a5", "#87929f", "#99a4b0", "#8f9aa6", "#a3adb8", "#6d7782"], vest: "#77828f", vest2: "#535d69", hat: "#c5ced7", boot: "#4a525c", strap: "#3f4751", skin: "#e2b08e", team: "#8a4fe0", lens: "#c08bff" },
+  { n: tr("Kobra", "Cobra"), ic: "🐍", c: "#5fe07a", camo: "camo4", tint: "#d5dae2", tint2: "#a0a7b2", gl: ["#2f343c", "#2b3038", "#363c45", "#323740", "#3c424c", "#22262c"], vest: "#262b32", vest2: "#1a1e24", hat: "#2a2f37", boot: "#15171a", strap: "#14171b", skin: "#2a2f37", team: "#1fae4b", lens: "#4dff7c" },
 ];
+/* izbrana vojaka: HERO[i] je videz igralca i; igralca nimata nikoli istega */
+{ const s = save.skin, ok = (k) => Number.isInteger(k) && k >= 0 && k < SKINS.length; if (!Array.isArray(s) || !ok(s[0]) || !ok(s[1]) || s[0] === s[1]) save.skin = [0, 1]; }
+export const HERO = save.skin.map((k) => SKINS[k]);
 const GRIP = { pistol: [0, -0.1, 0.02], smg: [0, -0.06, -0.3], rifle: [0, -0.07, -0.36], shotgun: [0, -0.08, -0.38], sniper: [0, -0.07, -0.34], rocket: [0, -0.1, -0.32], laser: [0, -0.12, -0.16], arc: [0, -0.13, -0.24] };
 export function viewGun(id, who = 0) {
-  const L = HERO[who], G6 = L.gl, CM = M[L.camo];
+  const L = SKINS[who], G6 = L.gl, CM = M[L.camo];
   const g = new THREE.Group(); g.add(gunModel(id));
   /* rokavica s prsti, zapestje in rokav do komolca zunaj slike */
   const hand = (b, x, y, z, side) => {
@@ -144,7 +149,7 @@ export function giant() {
    VOJAK (igralec, kot ga vidi soigralec) — okončine se sproti upognejo do ročaja orožja in do tal
    =========================================================== */
 export function soldier(who) {
-  const L = HERO[who], CM = M[L.camo], k = (n, f) => part("sol" + who + n, f), root = new THREE.Group(), two = who === 1, u = root.userData;
+  const L = SKINS[who], CM = M[L.camo], k = (n, f) => part("sol" + who + n, f), root = new THREE.Group(), u = root.userData;
   const torso = put(root, k("t", (b) => {
     /* boki, pas, trup v maskirni bluzi, jopič z žepi */
     pad(b, CM, 0, 0.02, 0, 0.33, 0.24, 0.24, L.tint); pad(b, M.cloth, 0, 0.11, 0, 0.345, 0.06, 0.25, L.strap); b.box(M.vc, 0, 0.11, -0.125, 0.06, 0.045, 0.012, "#8d9094");
@@ -157,18 +162,30 @@ export function soldier(who) {
     limb(b, M.cloth, [0, 0.5, 0], [0, 0.6, -0.005], 0.075, 0.062, L.skin);
     /* šal v barvi ekipe */
     { const g = new THREE.TorusGeometry(0.083, 0.034, 9, 22); b.geo(M.cloth, g, TM(0, 0.575, -0.006, Math.PI / 2 + 0.16, 0, 0, 1, 1, 1.25), L.team); } pad(b, M.cloth, 0.03, 0.525, -0.125, 0.11, 0.1, 0.05, L.team, 0.15, 0, 0.2);
-    if (two) {   /* Tiger: okrogel nahrbtnik z zvito odejo */
+    if (who === 2) {   /* Volk: velik nahrbtnik s snežno lopato in spalko */
+      pad(b, M.cloth, 0, 0.36, 0.2, 0.32, 0.46, 0.21, L.vest); pad(b, M.cloth, 0, 0.56, 0.2, 0.29, 0.09, 0.22, L.vest2); for (const s of [-1, 1]) { pad(b, M.cloth, s * 0.17, 0.28, 0.19, 0.07, 0.2, 0.13, L.vest2); pad(b, M.cloth, s * 0.08, 0.37, 0.305, 0.024, 0.4, 0.012, L.team); } b.cyl(M.cloth, 0, 0.105, 0.2, 0.066, 0.066, 0.34, L.team, 16, 0, 0, Math.PI / 2);
+      b.cyl(M.vc, 0, 0.45, 0.325, 0.011, 0.011, 0.44, "#c79a5a", 8); b.box(M.metal, 0, 0.225, 0.328, 0.12, 0.15, 0.014, "#aeb6bd"); b.box(M.vc, 0, 0.675, 0.325, 0.085, 0.02, 0.022, "#23282a");
+    } else if (who === 3) {   /* Kobra: tanek nahrbtnik, zvita vrv in prekrižani palici */
+      pad(b, M.cloth, 0, 0.34, 0.16, 0.25, 0.32, 0.11, L.vest); { const g = new THREE.TorusGeometry(0.082, 0.021, 8, 26); b.geo(M.cloth, g, TM(0, 0.33, 0.225, 0, 0, 0), L.team); }
+      for (const s of [-1, 1]) { limb(b, M.matte, [s * 0.17, 0.12, 0.25], [-s * 0.15, 0.6, 0.25], 0.013, 0.013, "#0f1113"); limb(b, M.matte, [-s * 0.15, 0.6, 0.25], [-s * 0.2, 0.675, 0.25], 0.017, 0.017, L.team); }
+    } else if (who === 1) {   /* Tiger: okrogel nahrbtnik z zvito odejo */
       pad(b, M.cloth, 0, 0.34, 0.19, 0.3, 0.36, 0.19, L.vest); pad(b, M.cloth, 0, 0.3, 0.285, 0.2, 0.18, 0.06, L.vest2); b.cyl(M.cloth, 0, 0.555, 0.18, 0.062, 0.062, 0.36, L.team, 16, 0, 0, Math.PI / 2); for (const s of [-1, 1]) b.cyl(M.vc, s * 0.1, 0.555, 0.18, 0.066, 0.066, 0.02, L.strap, 14, 0, 0, Math.PI / 2);
     } else {     /* Sokol: radijska postaja z anteno */
       pad(b, M.cloth, 0, 0.35, 0.175, 0.28, 0.34, 0.15, L.vest); b.box(M.vc, 0.05, 0.4, 0.262, 0.13, 0.2, 0.04, "#23282a"); b.box(M.glow, 0.075, 0.46, 0.284, 0.03, 0.012, 0.004, "#5dff9a"); b.box(M.vc, -0.075, 0.33, 0.255, 0.06, 0.14, 0.05, L.team); b.cyl(M.vc, 0.11, 0.7, 0.2, 0.004, 0.007, 0.5, "#111", 6, 0.12); b.sph(M.vc, 0.11, 0.95, 0.23, 0.011, L.team, 1, 1, 8);
     }
   }), 0, 0, 0);
   const head = put(torso, k("h", (b) => {
-    pad(b, M.matte, 0, 0.1, 0, 0.158, 0.225, 0.19, L.skin); pad(b, M.matte, 0, 0.035, -0.045, 0.115, 0.075, 0.1, L.skin); pad(b, M.matte, 0, 0.083, -0.1, 0.026, 0.045, 0.035, L.skin, 0.25); pad(b, M.matte, 0, 0.04, -0.094, 0.05, 0.012, 0.012, "#a5604f");
-    for (const s of [-1, 1]) pad(b, M.matte, s * 0.08, 0.09, 0.005, 0.02, 0.055, 0.035, L.skin); pad(b, M.matte, 0, 0.13, 0.045, 0.164, 0.15, 0.13, two ? "#3a2416" : "#5a3c22");
+    pad(b, M.matte, 0, 0.1, 0, 0.158, 0.225, 0.19, L.skin); pad(b, M.matte, 0, 0.035, -0.045, 0.115, 0.075, 0.1, L.skin); pad(b, M.matte, 0, 0.083, -0.1, 0.026, 0.045, 0.035, L.skin, 0.25); pad(b, M.matte, 0, 0.04, -0.094, 0.05, 0.012, 0.012, who === 3 ? L.skin : "#a5604f");
+    for (const s of [-1, 1]) pad(b, M.matte, s * 0.08, 0.09, 0.005, 0.02, 0.055, 0.035, L.skin); pad(b, M.matte, 0, 0.13, 0.045, 0.164, 0.15, 0.13, ["#5a3c22", "#3a2416", "#8a8f96", "#1c2026"][who]);
     /* očala: okvir, trak in svetleče steklo v barvi igralca */
     pad(b, M.matte, 0, 0.125, -0.085, 0.165, 0.072, 0.05, "#1b1d1f"); pad(b, M.glow, 0, 0.125, -0.103, 0.142, 0.046, 0.028, L.lens); { const g = new THREE.TorusGeometry(0.088, 0.011, 7, 24); b.geo(M.cloth, g, TM(0, 0.127, 0.004, Math.PI / 2, 0, 0, 0.95, 1.13, 1.7), "#1b1d1f"); }
-    if (two) {   /* kapa s šiltom, slušalke in mikrofon */
+    if (who === 2) {   /* kapuca s krznenim robom in volčjimi ušesi */
+      { const g = new THREE.SphereGeometry(0.138, 26, 16, 0, TAU, 0, 1.6); b.geo(M.cloth, g, TM(0, 0.12, 0.022, 0.12, 0, 0, 0.93, 1.02, 1), L.hat); } pad(b, M.cloth, 0, 0.05, 0.06, 0.225, 0.24, 0.15, L.hat); { const g = new THREE.TorusGeometry(0.108, 0.026, 10, 28); b.geo(M.cloth, g, TM(0, 0.112, -0.052, -0.06, 0, 0, 1, 1.2, 1), "#f4f1ea"); }
+      for (const s of [-1, 1]) { b.geo(M.cloth, new THREE.ConeGeometry(0.043, 0.115, 14), TM(s * 0.078, 0.282, 0.02, 0, 0, -s * 0.24, 1, 1, 0.55), L.hat); b.geo(M.cloth, new THREE.ConeGeometry(0.026, 0.08, 12), TM(s * 0.077, 0.274, 0.006, 0, 0, -s * 0.24, 1, 1, 0.55), L.team); }
+    } else if (who === 3) {   /* maska, trak z repoma in razprta kobrina kapuca z znakom na hrbtni strani */
+      pad(b, M.cloth, 0, 0.1, 0.004, 0.172, 0.245, 0.198, L.hat); pad(b, M.cloth, 0, 0.19, 0.008, 0.18, 0.09, 0.206, L.hat); pad(b, M.cloth, 0, 0.187, 0.006, 0.187, 0.028, 0.213, L.team);
+      pad(b, M.cloth, 0, 0.085, 0.085, 0.31, 0.27, 0.05, L.hat); pad(b, M.cloth, 0, 0.2, 0.06, 0.22, 0.12, 0.1, L.hat); for (const s of [-1, 1]) { pad(b, M.cloth, s * 0.085, 0.1, 0.108, 0.06, 0.075, 0.012, L.team); pad(b, M.matte, s * 0.085, 0.1, 0.114, 0.026, 0.036, 0.008, "#0e1012"); limb(b, M.cloth, [0, 0.185, 0.11], [s * 0.05, 0.02, 0.17], 0.014, 0.008, L.team); }
+    } else if (who === 1) {   /* kapa s šiltom, slušalke in mikrofon */
       pad(b, M.cloth, 0, 0.195, 0.006, 0.192, 0.125, 0.222, L.hat); pad(b, M.cloth, 0, 0.172, -0.14, 0.158, 0.02, 0.13, L.hat, -0.14); pad(b, M.cloth, 0, 0.16, 0.005, 0.196, 0.024, 0.226, L.team); b.sph(M.vc, 0, 0.258, 0.006, 0.012, L.hat, 0.6, 1, 8);
       for (const s of [-1, 1]) { pad(b, M.matte, s * 0.096, 0.09, 0.008, 0.036, 0.082, 0.072, "#24272a"); pad(b, M.matte, s * 0.114, 0.09, 0.008, 0.012, 0.045, 0.04, L.team); } limb(b, M.matte, [0.1, 0.06, -0.01], [0.052, 0.022, -0.115], 0.005, 0.005, "#17191b"); pad(b, M.matte, 0.045, 0.02, -0.118, 0.024, 0.018, 0.018, "#17191b"); { const g = new THREE.TorusGeometry(0.108, 0.01, 7, 20, Math.PI); b.geo(M.matte, g, TM(0, 0.15, 0.014, 0, 0, 0), "#24272a"); }
     } else {     /* čelada z nosilcem, vezmi in barvno črto */
@@ -228,7 +245,7 @@ const _qi = new THREE.Quaternion();
    =========================================================== */
 const wing = (b, m, x0, x1, z0, z1, z2, z3, y, th, c) => { const g = new THREE.BufferGeometry(), P = [], a = [[x0, z0], [x0, z1], [x1, z3], [x1, z2]]; const top = a.map(([x, z]) => [x, y + th / 2, z]), bot = a.map(([x, z]) => [x, y - th / 2, z]), tri = (p, q, r) => P.push(...p, ...q, ...r), up = (x1 > x0); const q4 = (p, q, r, s) => { if (up) { tri(p, q, r); tri(p, r, s); } else { tri(p, r, q); tri(p, s, r); } }; q4(top[0], top[1], top[2], top[3]); q4(bot[3], bot[2], bot[1], bot[0]); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; q4(top[j], top[i], bot[i], bot[j]); } g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); b.geo(m, g, TM(), c); };
 export function jet(enemy, who = 0) {
-  const A = enemy ? "#3a3f47" : "#8f9aa3", B = enemy ? "#a82a1e" : who ? "#ee7a16" : "#2f6fb5", D = enemy ? "#22262b" : "#6c7780";
+  const A = enemy ? "#3a3f47" : "#8f9aa3", B = enemy ? "#a82a1e" : ["#2f6fb5", "#ee7a16", "#8a4fe0", "#1fae4b"][who], D = enemy ? "#22262b" : "#6c7780";
   const g = part("jet" + !!enemy + who, (b) => {
     b.cap(M.vc, 0, 0, 0.4, 0.62, 6, A, Math.PI / 2); b.cyl(M.vc, 0, -0.02, -4.4, 0.02, 0.56, 3, A, 14, -Math.PI / 2); b.cyl(M.vc, 0, -0.02, -6.1, 0.015, 0.03, 0.9, "#222", 6, -Math.PI / 2); b.sph(M.vc, 0, 0.5, -1.9, 0.44, enemy ? "#5a1410" : "#12324a", 0.9, 2.6, 16);
     for (const s of [-1, 1]) { b.box(M.vc, s * 0.72, -0.1, 0.2, 0.55, 0.75, 3.4, D); b.box(M.vc, s * 0.72, -0.1, -1.52, 0.42, 0.55, 0.05, "#0c0e10"); b.cyl(M.vc, s * 0.48, 0, 4, 0.42, 0.5, 1.4, "#2a2e32", 14, Math.PI / 2); b.cyl(M.glow, s * 0.48, 0, 4.72, 0.3, 0.3, 0.05, enemy ? "#ff4a1a" : "#59b6ff", 14, Math.PI / 2);
