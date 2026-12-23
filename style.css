@@ -559,7 +559,8 @@ body.azv-fs .fs-exit { display: flex; }
   border: none; border-radius: 0;
   display: flex; align-items: center; justify-content: center; background: #000;
 }
-#stage:fullscreen canvas, #stage:-webkit-full-screen canvas {
+/* samo glavni canvas; zemljevidi in radarji so globlje v #stage */
+#stage:fullscreen > canvas, #stage:-webkit-full-screen > canvas {
   width: auto; height: 100%; max-width: 100%; max-height: 100%;
 }
 /* nadomestno celozaslonsko (npr. iPhone, kjer Fullscreen API ni na voljo) */
@@ -570,4 +571,4 @@ body.azv-pseudofs #stage {
   border: none; border-radius: 0;
   display: flex; align-items: center; justify-content: center; background: #000;
 }
-body.azv-pseudofs #stage canvas { width: auto; height: 100%; max-width: 100%; max-height: 100%; }
+body.azv-pseudofs #stage > canvas { width: auto; height: 100%; max-width: 100%; max-height: 100%; }

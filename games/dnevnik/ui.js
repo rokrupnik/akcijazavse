@@ -15,7 +15,7 @@ css.textContent = `
 #stage .game-controls,#stage .joystick{display:none!important}
 .pane{position:absolute;overflow:hidden;pointer-events:none} .hud{position:absolute;inset:0;z-index:3;font-size:var(--u,14px);display:none;text-shadow:0 .08em .25em rgba(0,0,0,.8)} #stage.play .hud{display:block} .hud *,.menu *{box-sizing:border-box}
 .hud kbd,.menu kbd{font:inherit;font-weight:800;background:#fff;color:#111;border-radius:.35em;padding:.05em .45em;text-shadow:none}
-.rad{position:absolute;right:1em;top:1em;width:11em;height:11em;border-radius:50%;background:rgba(18,40,28,.5);border:.2em solid rgba(255,255,255,.55)} .edge.pane .rad{top:3.6em} .split .rad{width:9em;height:9em}
+.rad{position:absolute;right:1em;top:1em;width:8.5em;height:8.5em;border-radius:50%;background:rgba(18,40,28,.5);border:.2em solid rgba(255,255,255,.55)} .edge.pane .rad{top:3.6em} .split .rad{width:7.5em;height:7.5em}
 .qs{position:absolute;left:1em;top:1em;display:flex;flex-direction:column;gap:.45em;align-items:flex-start;max-width:26em} .qs div{display:flex;gap:.5em;align-items:center;background:rgba(18,40,28,.62);border-radius:1em;padding:.25em .8em .25em .4em;font-weight:750;line-height:1.2} .qs i{font-style:normal;font-size:1.7em} .qs b{color:#ffe07a;white-space:nowrap} .split .qs{max-width:18em} .split .qs span{display:none}
 .cnt{position:absolute;left:1em;bottom:1em;font-weight:850;font-size:1.5em;background:rgba(18,40,28,.62);border-radius:.8em;padding:.2em .6em} .cnt small{font-size:.7em}
 .tm{position:absolute;right:1em;bottom:1em;font-size:2em}
