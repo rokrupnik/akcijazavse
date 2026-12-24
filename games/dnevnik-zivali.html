@@ -47,6 +47,7 @@
       <!-- prekrivni sloj za menije (HTML) -->
       <div id="ui-overlay"></div>
     </div>
+    <script src="../js/nalaganje.js" data-ic="🐾"></script>
     <p id="hint" data-i18n-html="dz_hint"></p>
   </div>
 
@@ -80,7 +81,7 @@
       const draw = () => { const en = document.documentElement.lang === "en"; n.innerHTML = `<b>💻 ${en ? "Computer only" : "Samo na računalniku"}</b><p>${en ? "Andrej's Animal Diary has big 3D graphics, so it does not run on phones or tablets. Open this page on a computer. You can play with a keyboard and mouse or an Xbox controller, alone or with a friend." : "Andrejev dnevnik živali ima veliko 3D-grafiko, zato na telefonih in tablicah ne deluje. Odpri to stran na računalniku. Igraš lahko s tipkovnico in miško ali z Xbox kontrolerjem, sam ali v dvoje."}</p><a href="../">${en ? "Other games" : "Druge igre"} →</a>`; };
       draw(); new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
       st.replaceChildren(n); document.body.classList.add("pc-only");
-    } else { window.azvGame = { key: "azv-dnevnik", save: { who: [0, 1], voice: 9, vol: 6, book: {}, helped: {}, camp: {}, vis: {}, qd: {}, fl: {}, reg: "gozd" } }; import("./dnevnik-zivali.js"); }
+    } else { window.azvGame = { key: "azv-dnevnik", save: { who: [0, 1], voice: 9, vol: 6, book: {}, helped: {}, camp: {}, vis: {}, qd: {}, fl: {}, reg: "gozd" } }; azvLoad(() => import("./dnevnik-zivali.js"), () => window.ready); }
   </script>
   <!-- Vercel Web Analytics (brez piškotkov) -->
   <script defer src="/_vercel/insights/script.js"></script>

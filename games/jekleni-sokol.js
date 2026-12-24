@@ -450,7 +450,7 @@ function load(mi, demo) {
   G.checkpoint(); renderer.compile(scene, camera);
 }
 function begin(mi) {
-  G.mode = "load"; Menu.hide(); HA.play(false); Menu.show(`<h2>${MISSIONS[mi].n}</h2><p>${MISSIONS[mi].brief}</p><p>${tr("Nalagam …", "Loading …")}</p>`, () => {}, null, true); unlock();
+  G.mode = "load"; Menu.hide(); HA.play(false); Menu.show(`<h2>${MISSIONS[mi].n}</h2><p>${MISSIONS[mi].brief}</p><p>${tr("Nalagam …", "Loading …")}</p><div class="azv-bar"><i></i></div>`, () => {}, null, true); unlock();
   setTimeout(() => { load(mi); Menu.show(`<h2>${MISSIONS[mi].n}</h2><p>${MISSIONS[mi].brief}</p><button class="pri" data-a="go">${tr("V akcijo!", "Into action!")}</button><p style="opacity:.8">${TOUCH ? "" : padLine()}</p>`, () => { HA.reset(); resume(); HA.fade(0); nextStep(); if (G.L.intro) G.L.intro.forEach((t) => G.radio(t)); }, null, true); }, 60);
 }
 function resume() { Menu.hide(); setLayout(G.n, save.split); HA.place(); HA.play(true); G.mode = "play"; ptr.wantLock = usesKb() || !two(); ptr.lost = false; music.mood = 0; lock(); }

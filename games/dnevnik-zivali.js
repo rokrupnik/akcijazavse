@@ -400,4 +400,4 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { hus
 const padl = () => { const p = document.getElementById("padl"); if (p) p.innerHTML = padLine(); }; window.addEventListener("gamepadconnected", padl); window.addEventListener("gamepaddisconnected", () => { if (!two() && minp.dev === "pad") pause(); padl(); });
 if (/[?&]test\b/.test(location.search) && location.hostname === "localhost") window.__g = { G, PL, AN, PR, SPECIES, load, travel, home, pause, resume, tick, step, save, views, setPhase, setRain, record, shoot, place, foto, book, page, grid, map, choose, arrive, join, setLayout, HA, hint, build, helped, questNow, progress, scene, minp, lobby, pickOne, tentMenu, get lob() { return lob; } };
 [0, 1].forEach((i) => huds[i].color(hero(i).c));
-(async () => { await load(save.reg); home(); window.ready = true; })(); requestAnimationFrame(frame);
+(async () => { try { await load(save.reg); home(); } finally { window.ready = true; } })(); requestAnimationFrame(frame);
