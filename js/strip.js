@@ -95,7 +95,7 @@
     canon.href = "https://www.akcijazavse.si/strip.html?story=" + encodeURIComponent(id);
     const author = SITE.authors[comic.author];
     document.getElementById("comic-author").textContent =
-      author ? window.AZV.t("by_author") + " " + author.name : "";
+      author ? window.AZV.t(author.guest ? "by_guest" : "by_author") + " " + author.name : "";
     show();   // osveži uvod/indikator v izbranem jeziku
   }
   document.getElementById("lang-btn").addEventListener("click", () => window.AZV.toggle());

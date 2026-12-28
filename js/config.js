@@ -7,7 +7,7 @@
 
    KAKO DODATI NOVO ZGODBO:
    1) (strip) dodaj strani v "comics" pod nov ID
-   2) dodaj vnos v "stories" z author: "simon" | "jakob" | "andrej"
+   2) dodaj vnos v "stories" z author: "simon" | "jakob" | "andrej" (gosta: "jaka" | "izak")
    Nič drugega ni treba spreminjati.
    =========================================================== */
 
@@ -57,6 +57,9 @@ const SITE = {
         en: "Sometimes gets angry and tears up the pages, but makes new ones too.",
       },
     },
+    /* gostujoči avtorji: guest = true; niso med ekipo na domači strani, na kartici igre piše »Gostujoči avtor« */
+    jaka: { name: "Jaka", guest: true },
+    izak: { name: "Izak", guest: true },
   },
 
   /* ---- ZGODBE NA DOMAČI STRANI ----
@@ -171,6 +174,39 @@ const SITE = {
         en: "3D action with an over-the-shoulder camera, like the big modern games! You are a Chinese kung-fu master with a long staff. Zombies, hopping zombies, ninjas and brutes attack in waves. Chain combos, unleash the whirlwind, pick an upgrade after every wave and fight through the bamboo forest, the temple and the Great Wall to the Zombie Emperor!",
       },
       game: "games/mojster-palice.html",
+    },
+    {
+      id: "kockograd",
+      author: "izak",
+      cover: "assets/kockograd/cover.webp",
+      title: { sl: "Kockograd", en: "Blockburg" },
+      blurb: {
+        sl: "3D igra v svetu iz kock! Sedi v avto in se zapelji po cestah, čez hribe in puščavo, raziskuj skrite kraje in odpiraj skrinje. Iz kock zgradi hišo, grad ali celo mesto: sam, kocko za kocko, ali s čarobnimi načrti. Čakajo te še traktor, letalo, balon in dirkališče. Svet se shranjuje sam. Igraš sam ali v dvoje, s tipkovnico ali Xbox kontrolerjem. Igra je za računalnik.",
+        en: "A 3D game in a world made of blocks! Get in a car and drive along the roads, over the hills and across the desert, explore hidden places and open chests. Build a house, a castle or a whole town: block by block, or with magic plans. There is also a tractor, a plane, a balloon and a race track. The world saves itself. Play alone or with a friend, with a keyboard or an Xbox controller. For computers.",
+      },
+      game: "games/kockograd.html",
+    },
+    {
+      id: "bolha",
+      author: "simon",
+      cover: "assets/bolha/cover.webp",
+      title: { sl: "Majhna bolha", en: "Tiny Flea" },
+      blurb: {
+        sl: "3D igra, v kateri si čisto majhna bolha v hiši velikanov! Skači, išči hrano in pazi, da te kdo ne pohodi. Poišči si zavetje in ga opremi, spoznaj druge bolhe, jezdi psa in si ustvari družino. Nobenih misij ni: živiš do konca življenja, igra pa se shrani točno tam, kjer končaš. Igraš sam ali v dvoje, s tipkovnico ali Xbox kontrolerjem. Igra je za računalnik.",
+        en: "A 3D game where you are a tiny flea in a house of giants! Jump, look for food and make sure nobody steps on you. Find a shelter and furnish it, meet other fleas, ride the dog and start a family. There are no missions: you live until the end of your life, and the game saves exactly where you stop. Play alone or with a friend, with a keyboard or an Xbox controller. For computers.",
+      },
+      game: "games/bolha.html",
+    },
+    {
+      id: "zmajeva-jajca",
+      author: "jaka",
+      cover: "assets/zmajeva-jajca/cover.webp",
+      title: { sl: "Zmajeva jajca", en: "Dragon Eggs" },
+      blurb: {
+        sl: "3D pustolovščina v fantazijskem svetu! Poišči dvanajst zmajevih jajc in vsakega odnesi k ognju z runami. Pazi se velikanov, volkodlakov, zombijev, okostnjakov in kentavrov z meči: skrij se, prelisiči jih ali zbeži. Ko jajca rešiš, te zmajevka vzame na hrbet in poletiš čez ves svet. Igraš sam ali v dvoje, s tipkovnico ali Xbox kontrolerjem. Igra je za računalnik.",
+        en: "A 3D adventure in a fantasy world! Find twelve dragon eggs and carry each one to a rune fire. Watch out for giants, werewolves, zombies, skeletons and centaurs with swords: hide, outsmart them or run. When you rescue the eggs, the mother dragon takes you on her back and you fly over the whole world. Play alone or with a friend, with a keyboard or an Xbox controller. For computers.",
+      },
+      game: "games/zmajeva-jajca.html",
     },
     {
       id: "dnevnik-zivali",

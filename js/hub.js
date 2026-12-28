@@ -14,7 +14,7 @@
   function renderTeam() {
     const box = document.getElementById("team");
     box.innerHTML = "";
-    Object.values(SITE.authors).forEach((a) => {
+    Object.values(SITE.authors).filter((a) => !a.guest).forEach((a) => {
       const card = document.createElement("div");
       card.className = "member";
       const initial = (a.name || "?").charAt(0).toUpperCase();
@@ -63,7 +63,7 @@
         `</div></div>` +
         `<div class="story-body">` +
         `<h3 class="story-title"></h3>` +
-        `<div class="story-author">${T("by_author")} <b></b></div>` +
+        `<div class="story-author">${T(author && author.guest ? "by_guest" : "by_author")} <b></b></div>` +
         `<p class="story-blurb"></p>` +
         `<div class="story-actions">${btns}</div>` +
         `</div>`;
