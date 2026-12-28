@@ -187,6 +187,17 @@ const SITE = {
       game: "games/kockograd.html",
     },
     {
+      id: "koline",
+      author: "andrej",
+      cover: "assets/koline/cover.webp",
+      title: { sl: "Mesar na kolinah", en: "The Village Butcher" },
+      blurb: {
+        sl: "3D igra o pravih domačih kolinah! Si vaški mesar in hodiš od hiše do hiše. Potrkaš, spiješ čaj, nabrusiš nož in družini pomagaš pri vsem delu, od hleva do krvavic in skupnega kosila. Zasluženi denar porabiš za boljše orodje, kolo, kombi in svojo mesnico. Vse besedilo prebere pripovedovalec. Igra stvarno pokaže zakol prašiča, zato naj jo mlajši igrajo z odraslim. Igraš s tipkovnico ali Xbox kontrolerjem. Igra je za računalnik.",
+        en: "A 3D game about a real traditional pig slaughter at home! You are the village butcher, going from house to house. Knock, have some tea, sharpen your knife and help the family with all the work, from the sty to the sausages and the shared lunch. Spend your pay on better tools, a bicycle, a van and your own shop. A narrator reads everything aloud. The game shows the slaughter truthfully, so younger children should play with an adult. Play with a keyboard or an Xbox controller. For computers.",
+      },
+      game: "games/koline.html",
+    },
+    {
       id: "bolha",
       author: "simon",
       cover: "assets/bolha/cover.webp",
