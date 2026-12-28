@@ -56,6 +56,11 @@ const THRU = (k) => `#include <lights_fragment_end>
 export { THRU };
 export const canvas = document.getElementById("game");
 export const renderer = new THREE.WebGLRenderer({ canvas, antialias: LITE, powerPreference: "high-performance" });
+/* šibka (vgrajena) grafika začne z lažjo sliko; enako računalnik, ki mu je grafika v tej igri že odpovedala */
+const GPU = (() => { try { const g = renderer.getContext(), e = g.getExtension("WEBGL_debug_renderer_info"); return String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); } catch (e) { return ""; } })();
+const WEAK = (/Intel|SwiftShader|Basic Render|llvmpipe|Radeon(\(TM\))? (Vega \d+ )?Graphics|Adreno/i.test(GPU) && !/Arc/i.test(GPU)) || (() => { try { return Date.now() - +localStorage.getItem("azv-gfx-lost") < 30 * 864e5; } catch (e) { return false; } })();
+/* grafika se je ustavila (gonilnik, premalo pomnilnika): povej, namesto da ostane črn zaslon */
+canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); try { localStorage.setItem("azv-gfx-lost", Date.now()); } catch (x) {} if (window.azvFail) window.azvFail(new Error("WebGL context lost · " + GPU), true); });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 export const scene = new THREE.Scene();
@@ -70,8 +75,8 @@ const qual = {}, suns = (f) => scene.traverse((l) => { if (l.isDirectionalLight 
 export function setLayout(n, o = layout.o) {
   if (n === layout.n && o === layout.o) return;
   if (n !== layout.n) {
-    const k = qual[layout.n] = { q: post.q, on: post.on, m: new Map() }; suns((l) => k.m.set(l, l.shadow.mapSize.x)); const b = qual[n]; slowT = okT = 0;
-    if (b) { post.q = b.q; post.on = b.on; suns((l) => { const s = b.m.get(l); if (s && s !== l.shadow.mapSize.x) { l.shadow.mapSize.set(s, s); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } l.shadow.needsUpdate = true; } }); }
+    const k = qual[layout.n] = { q: post.q, low: post.low, m: new Map() }; suns((l) => k.m.set(l, l.shadow.mapSize.x)); const b = qual[n]; slowT = okT = 0;
+    if (b) { post.q = b.q; post.low = b.low; suns((l) => { const s = b.m.get(l); if (s && s !== l.shadow.mapSize.x) { l.shadow.mapSize.set(s, s); if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } l.shadow.needsUpdate = true; } }); }
   }
   layout.n = n; layout.o = o; resize();
 }
@@ -84,7 +89,7 @@ const fsMat = (u, f) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: FS
 /* varno branje slike: ena sama neveljavna pika bi se v sijaju razlezla v črn kvadrat */
 const SAFE = BAD + "\nvec3 rd(sampler2D s, vec2 u){ vec3 c = textureLod(s,u,0.).rgb; return azvBad(c) ? vec3(0.) : clamp(c, 0., 3e4); }\n";
 const post = {
-  on: !LITE, q: Math.min(window.devicePixelRatio || 1, LITE ? 1.25 : 1.5),
+  on: !LITE, low: WEAK, q: Math.min(window.devicePixelRatio || 1, LITE ? 1.25 : WEAK ? 1 : 1.5),
   bright: fsMat({ t: { value: null }, px: { value: new THREE.Vector2() } }, SAFE + `varying vec2 vUv; uniform sampler2D t; uniform vec2 px;
     void main(){ vec3 c = vec3(0.0); for(int i=0;i<4;i++){ vec2 o = vec2(i==0||i==2?-1.:1., i<2?-1.:1.); c += min(rd(t, vUv+o*px), vec3(12.0)); } c *= .25;
     float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(1.0, 2.2, l), 1.0); }`),
@@ -132,7 +137,7 @@ function makeTargets(w, h) {
   rt.forEach((r) => r.dispose()); rt = [];
   if (!post.on) return;
   const o = { type: THREE.HalfFloatType, depthBuffer: false };
-  const dt = new THREE.DepthTexture(w, h); dt.type = THREE.UnsignedIntType; rt = [new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: dt })];
+  const dt = new THREE.DepthTexture(w, h); dt.type = THREE.UnsignedIntType; rt = [new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: post.low ? 0 : 4, depthTexture: dt })]; if (post.low) return;
   for (const k of [4, 4, 12, 12]) rt.push(new THREE.WebGLRenderTarget(Math.max(2, w / k | 0), Math.max(2, h / k | 0), o));
   for (const k of [2, 2, 4]) rt.push(new THREE.WebGLRenderTarget(Math.max(2, w / k | 0), Math.max(2, h / k | 0), { depthBuffer: false }));
 }
@@ -153,9 +158,14 @@ export function render(prep) {
   for (let i = 0; i < n; i++) { const [x, y, pw, ph] = paneRect(i); useView(i); renderer.setViewport(x * w, (1 - y - ph) * h, pw * w, ph * h); renderer.setScissor(x * w, (1 - y - ph) * h, pw * w, ph * h); if (prep) prep(i); drawView(); }
   if (n > 1) useView(0);
 }
+/* lažja slika: brez žarenja, senčenja kotov in žarkov. Prizor gre še vedno v isto vmesno sliko, zato se senčilniki ob preklopu NE prevajajo znova (na Windowsih to traja dolgo, zaslon je medtem črn). */
+const px1 = (v) => { const t = new THREE.DataTexture(new Uint8Array([v, v, v, 255]), 1, 1); t.needsUpdate = true; return t; }, WHITE = px1(255), BLACK = px1(0);
+/* prevod senčilnikov vnaprej, za pravo vmesno sliko (sicer three pripravi še drug, neuporabljen komplet) */
+export async function precompile(s, c) { renderer.setRenderTarget(post.on ? rt[0] : null); let p; try { p = renderer.compileAsync(s, c); } finally { renderer.setRenderTarget(null); } await Promise.race([p, new Promise((r) => setTimeout(r, 60000))]); }
 function drawView() {
   if (!post.on) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
   renderer.setRenderTarget(rt[0]); renderer.render(scene, camera);
+  if (post.low) { const u = post.comp.uniforms; u.t.value = rt[0].texture; u.dp.value = rt[0].depthTexture; u.ao.value = WHITE; u.ry.value = u.b1.value = u.b2.value = BLACK; u.sp.value.set(0, 0, 0, camera.aspect); u.px.value.set(1 / rt[0].width, 1 / rt[0].height); u.tm.value = (u.tm.value + 0.137) % 1; pass(post.comp, null); return; }
   post.bright.uniforms.t.value = rt[0].texture; post.bright.uniforms.px.value.set(1 / rt[0].width, 1 / rt[0].height); pass(post.bright, rt[1]);
   const blur = (a, b, dx, dy) => { post.blur.uniforms.t.value = a.texture; post.blur.uniforms.d.value.set(dx / a.width, dy / a.height); pass(post.blur, b); };
   blur(rt[1], rt[2], 1, 0); blur(rt[2], rt[1], 0, 1);
@@ -175,7 +185,7 @@ export function autoQuality(ms) {
   slowT = Math.max(0, slowT + (ms > (post.q > 1 ? 25 : 37) ? ms : -ms * 1.5)); okT += ms;
   if (slowT < 2500 || okT < 4000) return;
   slowT = 0; okT = 0;
-  if (post.q > 1) post.q = 1; else if (post.on) { post.on = false; scene.traverse((o) => { if (o.isDirectionalLight && o.shadow.map) { o.shadow.mapSize.set(2048, 2048); o.shadow.map.dispose(); o.shadow.map = null; o.shadow.needsUpdate = true; } }); }
+  if (post.q > 1) post.q = 1; else if (post.on && !post.low) { post.low = true; scene.traverse((o) => { if (o.isDirectionalLight && o.shadow.map) { o.shadow.mapSize.set(2048, 2048); o.shadow.map.dispose(); o.shadow.map = null; o.shadow.needsUpdate = true; } }); }
   else if (post.q > 0.65) post.q = Math.max(0.65, post.q - 0.2); else return;
   resize();
 }

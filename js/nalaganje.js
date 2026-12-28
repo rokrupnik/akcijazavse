@@ -29,19 +29,32 @@
   box.innerHTML = `<div class="ic">${ic}</div><div>${en ? "LOADING THE GAME …" : "NALAGAM IGRO …"}</div><div class="azv-bar"><i></i></div><small>${en ? "The first time takes a little longer." : "Prvič traja malo dlje."}</small>`;
   stage.append(box);
 
+  /* napaka (tudi sredi igre): sporočilo in gumb namesto črnega zaslona; drobni tisk pomaga pri iskanju vzroka */
+  let failed = false;
+  window.azvFail = (err, gpu) => {
+    if (failed) return; failed = true; console.error(err);
+    box.classList.remove("out"); box.style.opacity = 1;
+    box.innerHTML = `<div style="font-size:3em">😕</div><div>${gpu ? (en ? "The graphics have stopped." : "Grafika se je ustavila.") : en ? "The game could not be loaded." : "Igre ni bilo mogoče naložiti."}</div>${gpu ? `<div style="font-size:.6em;font-weight:600">${en ? "Close other tabs and programs, then try again." : "Zapri druge zavihke in programe, nato poskusi znova."}</div>` : ""}<button type="button">${en ? "Try again" : "Poskusi znova"}</button><div class="er" style="font:500 12px/1.3 system-ui;opacity:.75;max-width:90%"></div>`;
+    box.querySelector(".er").textContent = String((err && err.message) || err).slice(0, 160);
+    box.querySelector("button").onclick = () => location.reload();
+    if (document.pointerLockElement) document.exitPointerLock();
+    stage.append(box);
+  };
+  let loading = true;
+  window.addEventListener("unhandledrejection", (e) => { if (loading && e.reason && /\/games\//.test(e.reason.stack || "")) window.azvFail(e.reason); });
+
   const frame = () => new Promise((r) => { const t = setTimeout(r, 400); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
   window.azvLoad = async (start, ready) => {
     try {
       await frame(); await frame();                             // zaslon naj se nariše, preden igra zasede glavno nit
-      await start(); while (ready && !ready()) await new Promise((r) => setTimeout(r, 60));
+      await start(); while (ready && !ready() && !failed) await new Promise((r) => setTimeout(r, 60));
       /* prve sličice so počasne (senčilniki): počakaj na štiri tekoče zapored, a največ 10 s */
       const t0 = performance.now(); let last = t0, ok = 0;
       while (ok < 4 && performance.now() - t0 < 10000) { await frame(); const t = performance.now(); ok = t - last < 150 ? ok + 1 : 0; last = t; }
-      box.classList.add("out"); setTimeout(() => box.remove(), 600);
+      loading = false; if (failed) return;
+      box.classList.add("out"); setTimeout(() => { if (!failed) box.remove(); }, 600);
     } catch (err) {
-      console.error(err);
-      box.innerHTML = `<div style="font-size:3em">😕</div><div>${en ? "The game could not be loaded." : "Igre ni bilo mogoče naložiti."}</div><button type="button">${en ? "Try again" : "Poskusi znova"}</button>`;
-      box.querySelector("button").onclick = () => location.reload();
+      window.azvFail(err);
     }
   };
 })();

@@ -10,7 +10,7 @@
    sokol/models.js   orožja, roboti, letala  sokol/fx.js     učinki
    sokol/ui.js       prikaz in meniji        sokol/missions.js  misije
    =========================================================== */
-import { THREE, TAU, LITE, TOUCH, V, rnd, lerp, clamp, pick, damp, angDiff, tr, save, store, renderer, scene, camera, render, autoQuality, M, inp, pollInput, hit, held, lock, unlock, views, cur, useView, layout, setLayout, viewPx, ptr, seats, setSeats, useMenu, presses, joiner, spare, pads, usesKb, minp, rumble, sfx, audio, setVol, engineSound, music, stepMusic, canvas, freeTree } from "./sokol/core.js";
+import { THREE, TAU, LITE, TOUCH, V, rnd, lerp, clamp, pick, damp, angDiff, tr, save, store, renderer, scene, camera, render, autoQuality, M, inp, pollInput, hit, held, lock, unlock, views, cur, useView, layout, setLayout, viewPx, ptr, seats, setSeats, useMenu, presses, joiner, spare, pads, usesKb, minp, rumble, sfx, audio, setVol, engineSound, music, stepMusic, canvas, freeTree, precompile } from "./sokol/core.js";
 import { World, hemi, sun } from "./sokol/world.js";
 import * as FX from "./sokol/fx.js";
 import * as MD from "./sokol/models.js";
@@ -447,7 +447,7 @@ function load(mi, demo) {
   const s = L.spawn; each((i) => { fresh(); Object.assign(P, { fired: 0, hit: 0, kills: 0, saves: 0, downs: 0, cp: null }); P.yaw = s[2] || 0; P.pos.set(s[0], 0, s[1]); J.yaw = P.yaw; J.pos.set(s[0], s[3] || 140, s[1]); });
   use(0); L.build(G, G.W); G.W.finish(); P.pos.y = G.W.floor(s[0], G.W.H(s[0], s[1]) + 1, s[1]);
   each((i) => { arm(); if (i) { PL[0].P.pos.y = G.W.floor(s[0], G.W.H(s[0], s[1]) + 1, s[1]); toMate(); } }); if (two()) G.W.addView(); reviveUses();
-  G.checkpoint(); renderer.compile(scene, camera);
+  G.checkpoint(); precompile(scene, camera);
 }
 function begin(mi) {
   G.mode = "load"; Menu.hide(); HA.play(false); Menu.show(`<h2>${MISSIONS[mi].n}</h2><p>${MISSIONS[mi].brief}</p><p>${tr("Nalagam …", "Loading …")}</p><div class="azv-bar"><i></i></div>`, () => {}, null, true); unlock();

@@ -7,7 +7,7 @@
    modeli: bolha/models.js, hiša: bolha/world.js, gibanje: bolha/telo.js,
    velikani: bolha/velikani.js, mali svet: bolha/mali.js, življenje: bolha/life.js.
    =========================================================== */
-import { THREE, TAU, V, rnd, lerp, clamp, damp, smooth, pick, tr, save, store, renderer, scene, render, autoQuality, T, pollInput, hit, lock, unlock, views, useView, layout, setLayout, viewPx, ptr, seats, setSeats, useMenu, presses, joiner, pads, usesKb, minp, rumble, sfx, setVol, music, stepMusic } from "./sokol/core.js";
+import { THREE, TAU, V, rnd, lerp, clamp, damp, smooth, pick, tr, save, store, renderer, scene, render, autoQuality, T, pollInput, hit, lock, unlock, views, useView, layout, setLayout, viewPx, ptr, seats, setSeats, useMenu, presses, joiner, pads, usesKb, minp, rumble, sfx, setVol, music, stepMusic, precompile } from "./sokol/core.js";
 import { buildHouseAsync } from "./bolha/world.js";
 import * as FX from "./sokol/fx.js";
 import * as MO from "./bolha/models.js";
@@ -34,7 +34,7 @@ const doll = (i, k, st) => { const q = i + "-" + k + "-" + st; if (!dolls[q]) { 
   scene.add(glow);
   /* vsi modeli enkrat pred kamero: predloge in teksture gredo na grafično */
   const g = new THREE.Group(); all.forEach((m, i) => { m.position.set((i % 12) * 3 - 16, Math.floor(i / 12) * 2, -Math.floor(i / 12) * 6); g.add(m); }); const c = views[0].cam, s = W.spawn; g.position.set(s.x, s.y + 1, s.z - 14); scene.add(g); c.position.set(s.x, s.y + 7, s.z + 14); c.lookAt(s.x, s.y + 4, s.z - 14); c.updateMatrixWorld(); const cul = []; scene.traverse((o) => { if (o.isMesh && o.frustumCulled) { cul.push(o); o.frustumCulled = false; } }); const hid = []; dyn.traverse((o) => { if (!o.visible) { hid.push(o); o.visible = true; } });
-  try { await renderer.compileAsync(scene, c); } catch (e) { renderer.compile(scene, c); } await breathe(); MO.furPress[0].set(s.x, s.y, s.z, 1.3); W.tick(0.016); render((i) => W.view(i, views[i].cam, v1.set(s.x, s.y, s.z))); for (const o of cul) o.frustumCulled = true; for (const o of hid) o.visible = false; scene.remove(g); await breathe(); W.prime(); MO.furPress[0].set(0, -1e5, 0, 1);
+  await precompile(scene, c); await breathe(); MO.furPress[0].set(s.x, s.y, s.z, 1.3); W.tick(0.016); render((i) => W.view(i, views[i].cam, v1.set(s.x, s.y, s.z))); for (const o of cul) o.frustumCulled = true; for (const o of hid) o.visible = false; scene.remove(g); await breathe(); W.prime(); MO.furPress[0].set(0, -1e5, 0, 1);
 }
 
 /* ===========================================================

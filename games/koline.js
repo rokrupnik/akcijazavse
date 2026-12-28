@@ -4,7 +4,7 @@
    denar, kupuje orodje in na koncu odpre svojo mesnico.
    Delo pri hiši: koline/steps.js, prikaz: koline/ui.js.
    =========================================================== */
-import { THREE, TAU, V, rnd, clamp, lerp, pick, damp, smooth, angDiff, tr, save, store, scene, canvas, renderer, render, autoQuality, inp, minp, pollInput, useMenu, hit, held, lock, unlock, usesKb, views, useView, setLayout, viewPx, ptr, sfx, setVol, music, stepMusic, rumble } from "./sokol/core.js";
+import { THREE, TAU, V, rnd, clamp, lerp, pick, damp, smooth, angDiff, tr, save, store, scene, canvas, renderer, render, precompile, autoQuality, inp, minp, pollInput, useMenu, hit, held, lock, unlock, usesKb, views, useView, setLayout, viewPx, ptr, sfx, setVol, music, stepMusic, rumble } from "./sokol/core.js";
 import * as FX from "./sokol/fx.js";
 import { buildVillage } from "./koline/village.js";
 import * as PP from "./koline/people.js";
@@ -55,7 +55,7 @@ async function load() {
   setHero(save.who); v.snow(0.3); newDay(true);
   /* predprevod: vse snovi naenkrat v prizoru, z različnih strani in ob vseh delih dneva */
   const all = [...made, ...H.props(), ...butchers.map((b) => b.m), front, rides.kolo.m, rides.kombi.m], old = all.map((o) => [o, o.parent, o.visible]), tmp = new THREE.Group(); scene.add(tmp); const c = views[0].cam; all.forEach((o, i) => { o.visible = true; if (!o.parent) { tmp.add(o); } }); for (const q of cars) q.setState({ pose: "hang", now: true, open: 1, split: 1, clean: 1, head: false }), q.step(0.01); tmp.position.copy(v.spawn); const vis = []; scene.traverse((o) => { if (o.isMesh && !o.visible) { vis.push(o); o.visible = true; } if (o.isMesh || o.isPoints) { o.userData.fc = o.frustumCulled; o.frustumCulled = false; } });
-  c.position.set(v.spawn.x, v.spawn.y + 2, v.spawn.z + 6); c.lookAt(v.spawn.x, v.spawn.y + 1, v.spawn.z); c.updateMatrixWorld(); renderer.compile(scene, c); await nap(); render(prep); await nap(); render(prep); scene.traverse((o) => { if (o.userData.fc !== undefined) { o.frustumCulled = o.userData.fc; delete o.userData.fc; } }); vis.forEach((o) => (o.visible = false)); for (const [o, p, w] of old) { o.visible = w; if (!p) o.removeFromParent(); } scene.remove(tmp);
+  c.position.set(v.spawn.x, v.spawn.y + 2, v.spawn.z + 6); c.lookAt(v.spawn.x, v.spawn.y + 1, v.spawn.z); c.updateMatrixWorld(); await precompile(scene, c); render(prep); await nap(); render(prep); scene.traverse((o) => { if (o.userData.fc !== undefined) { o.frustumCulled = o.userData.fc; delete o.userData.fc; } }); vis.forEach((o) => (o.visible = false)); for (const [o, p, w] of old) { o.visible = w; if (!p) o.removeFromParent(); } scene.remove(tmp);
   for (const q of cars) { q.setState({ pose: "side", now: true, open: 0, split: 0, clean: 0, head: true, peel: 0, scald: 0 }); q.step(0.01); }
   for (const i of [H.i, (H.i + 1) % 6, 1, 3]) { const f = v.farms[i]; for (const [x, y, z] of [[0, 2, 9], [3, 2, -5], [-4, 2, -7]]) { c.position.copy(H.R0(i, x, y, z)); c.lookAt(H.R0(i, x * 0.3, 0.8, z - 6)); c.updateMatrixWorld(); W.view(0, c, c.position, null); render(prep); } await nap(); }
   for (const A of [...folk, ...beasts]) A.m.visible = true;
@@ -84,7 +84,7 @@ function free(p) { if (p) place(p); CAM.free = true; me.cn = undefined; me.fy = 
 function unstick() { const p = me.pos, y0 = v.farms[H.i].y, free_ = (x, z) => { const y = W.floor(x, y0 + 0.4, z, 0.2); if (abs(y - y0) > 0.35 || !W.ok(x, y + 0.02, z, 0.36, 1.2)) return false; let n = 0; for (let k = 0; k < 8; k++) if (W.ok(x + sin(k * PI / 4) * 0.5, y + 0.02, z + cos(k * PI / 4) * 0.5, 0.32, 1.2)) n++; return n >= 5; }; for (let r = 0; r < 4; r += 0.2) for (let k = 0; k < 16; k++) { const x = p.x + sin(k * TAU / 16) * r, z = p.z + cos(k * TAU / 16) * r; if (free_(x, z)) { p.set(x, W.floor(x, y0 + 0.4, z, 0.2), z); return; } if (!r) break; } }
 /* kamera za hrbet, obrnjena proti naslednji postaji */
 function behind() { const s = H.station; unstick(); me.yaw = me.cy; if (s && d2(s, me.pos) > 1.4) me.cy = me.yaw = yawOf(s.x - me.pos.x, s.z - me.pos.z); else me.cy = me.yaw; }
-function* trans(fn, mid) { G2.hide = 1; HA.fade(1); let k = 0; while (k < 0.32) k += fn(); HA.reset(); HA.fade(1); CAM.snap = 1; yield; if (mid) mid(); yield; CAM.snap = 0; HA.fade(0); k = 0; while (k < 0.18) k += yield; G2.hide = 0; }
+function* trans(fn, mid) { G2.hide = 1; HA.fade(1); let k = 0; while (k < 0.32) k += yield; fn(); HA.reset(); HA.fade(1); CAM.snap = 1; yield; if (mid) mid(); yield; CAM.snap = 0; HA.fade(0); k = 0; while (k < 0.18) k += yield; G2.hide = 0; }
 const inYard = (p) => { for (const f of v.farms) { const c = cos(f.yaw), s = sin(f.yaw), dx = p.x - f.x, dz = p.z - f.z, x = dx * c - dz * s, z = dx * s + dz * c; if (abs(x) < 12 && z > -15 && z < 15) return true; } return false; };
 function toggleRide() { if (me.ride) { rides[me.ride].yaw = me.yaw; const o = me.ride; me.ride = ""; me.m.visible = true; a1.set(-cos(me.yaw), 0, sin(me.yaw)); W.move(me.pos, a1.x * (o === "kombi" ? 1.5 : 0.7), a1.z * (o === "kombi" ? 1.5 : 0.7), 0.3, 1.2); sfx("k_door", me.pos, 0.5); return; } const k = save.own.kombi ? "kombi" : save.own.kolo ? "kolo" : ""; if (!k || inYard(me.pos)) return; me.ride = k; me.cn = undefined; sfx(k === "kolo" ? "k_ring" : "k_motor", me.pos); }
 function walk(dt) {
